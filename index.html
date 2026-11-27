@@ -84,7 +84,7 @@ input[type=range]{flex:1;width:100%;min-width:60px;height:28px;accent-color:var(
 @media(max-width:700px){#rplog{width:170px;font-size:11px;max-height:22vh;top:calc(108px + env(safe-area-inset-top,0px))}#rpcap{font-size:14px;padding:6px 10px}}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="top"><button class="ib" id="mb" title="Menu">☰</button><button class="ib" id="pz" title="Pause">⏸</button><button class="ib" id="sp" title="Game speed">1×</button><div class="st">Troops<b id="hT">0</b></div><div class="st">Land<b id="hL">0%</b></div><div class="st" id="sB" style="cursor:pointer" title="Tap to recall your attacking troops">In battle ↩<b id="hB">0</b></div><div class="st">Gold<b id="hG">0</b></div><div class="st">Troops/s<b id="hR">0</b></div><div class="st">Gold/s<b id="hY">0</b></div><div class="st">☢ Nuke<b id="hN">—</b></div><div class="st" id="mpS" style="display:none">🌐 Room<b id="mpC"></b></div></div>
+<div id="top"><button class="ib" id="mb" title="Menu">☰</button><button class="ib" id="mmb2" title="Main menu">🏠</button><button class="ib" id="pz" title="Pause">⏸</button><button class="ib" id="sp" title="Game speed">1×</button><div class="st">Troops<b id="hT">0</b></div><div class="st">Land<b id="hL">0%</b></div><div class="st" id="sB" style="cursor:pointer" title="Tap to recall your attacking troops">In battle ↩<b id="hB">0</b></div><div class="st">Gold<b id="hG">0</b></div><div class="st">Troops/s<b id="hR">0</b></div><div class="st">Gold/s<b id="hY">0</b></div><div class="st">☢ Nuke<b id="hN">—</b></div><div class="st" id="mpS" style="display:none">🌐 Room<b id="mpC"></b></div></div>
 <div id="menu" class="pnl"><b>Warlands</b> <span class="mut">conquer 60% of the map</span> <button id="mrp" class="tb" style="margin-left:6px">🎬 Replay</button><button id="mmb" class="tb" style="margin-left:6px">🏠 Main menu</button>
 <label>Map <select id="mode"><option value="world">Real world</option><option value="na">North America</option><option value="sa">South America &amp; Atlantic</option><option value="eu">Europe</option><option value="af">Africa &amp; Indian Ocean</option><option value="as">Asia</option><option value="oc">Oceania</option><option value="atl">Atlantic (3 continents)</option><option value="pac">Pacific Rim (4 continents)</option><option value="random">Random island</option></select></label>
 <label>Teams <select id="nb"><option value="8">8</option><option value="16">16</option><option value="24">24</option><option value="32">32</option></select></label>
@@ -782,7 +782,7 @@ function showMM(g){$('mmR').style.display=g?'':'none';$('mm').style.display='fle
 function hideMM(){$('mm').style.display='none';paused=false;$('pz').textContent='⏸'}
 $('mmP').onclick=()=>{init();hideMM()};$('mmR').onclick=hideMM;
 $('mmH').onclick=()=>{const h=$('mmHow');h.style.display=h.style.display==='block'?'none':'block'};
-$('mmb').onclick=()=>showMM(true);
+$('mmb').onclick=$('mmb2').onclick=()=>showMM(true);
 showMM(false);
 /* replay commentary: events are worked out by comparing neighbouring snapshots */
 let EV=null,evI=-2;
