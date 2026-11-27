@@ -115,7 +115,7 @@ input[type=range]{flex:1;width:100%;min-width:60px;height:28px;accent-color:var(
 <div class="mut">🌐 Online (host the file on your own site)</div><div style="display:flex;gap:6px"><button id="mmHost">Host</button><input id="mmCode" placeholder="Code" maxlength="4" style="flex:1;text-transform:uppercase"><button id="mmJoin">Join</button></div>
 <div style="display:flex;gap:6px"><button id="mmFind" style="flex:1">⚔ Find match</button><button id="mmRk" style="flex:1">🏅 Ranked</button><button id="mmLb" class="tb" style="flex:1">🏆 Leaderboard</button></div><div id="mmQ" class="mut" style="font-size:12px"></div><div id="lbBoard" class="mut" style="display:none;text-align:left;font-size:12px;max-height:200px;overflow:auto"></div>
 <div id="mmHow" class="mut">Pick a spawn on free land, then tap enemy or neutral land touching yours to attack. Drag to pan, scroll or pinch to zoom. Build cities and factories for troops and gold, add ports and warships for the sea, and silos for nukes. Right-click or long-press a country for diplomacy. Open ☰ for cheats and your flag.</div></div></div>
-<div id="ov"><div id="msg"></div><button id="rpw2">🎬 Watch replay</button><button id="keep" style="display:none">Keep playing</button><button id="again">Play again</button></div>
+<div id="ov"><div id="msg"></div><button id="rpw2">🎬 Watch replay</button><button id="keep" style="display:none">Keep playing</button><button id="again">Play again</button><button id="ovHome">🏠 Main menu</button></div>
 <script>
 const W=300,H=116,N=W*H;let NB=8;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');cv.width=W*6;cv.height=H*6;const mk=()=>{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;return c},lc=mk(),mc=mk(),lg=lc.getContext('2d'),mg=mc.getContext('2d');let vec=true,PS=null;
@@ -561,28 +561,28 @@ function blob(pid,start,n){
  return r}
 function moveLand(from,to,tiles){for(const i of tiles){own[i]=to.id}from.tiles-=tiles.length;to.tiles+=tiles.length;recount()}
 function nearestOwn(pid,T){let b=-1,bd=1e9;const tx=T%W,ty=(T/W)|0;for(let i=0;i<N;i++)if(own[i]===pid){const x=i%W-tx,y=((i/W)|0)-ty,d=x*x+y*y;if(d<bd){bd=d;b=i}}return b}
-function dipl(act){if(over)return;const me=P[0],t=cmT,o=t?P[t-1]:null,g=+$('df').value,pc=cmAmt/100;
- if(act==='atk'){const pw=$('pct').value/100;if(o&&me.al.has(t))return toast('You are allied. Break the alliance first');
-  if(presence(1,CMP[cmI]))startAttack(me,t,pw);else{const[ok,m]=sendBoat(me,cmI,pw);toast(m)}return}
+function dipl(act,ME_=P[0],T_=cmT,I_=cmI,A_=cmAmt,PW_=$('pct').value){if(over)return;const toast=m=>ME_===P[0]?window.toast(m):dmsg(ME_.id,m),me=ME_,t=T_,o=t?P[t-1]:null,g=+$('df').value,pc=A_/100;
+ if(act==='atk'){const pw=PW_/100;if(o&&me.al.has(t))return toast('You are allied. Break the alliance first');
+  if(presence(me.id,CMP[I_]))startAttack(me,t,pw);else{const[ok,m]=sendBoat(me,I_,pw);toast(m)}return}
  if(!o||!o.tiles)return;
- if(act==='gg'){const a=Math.floor(me.gold*pc);if(a<1)return toast('You have no gold to give');me.gold-=a;o.gold+=a;o.fav+=a/60;return toast('You gave '+o.name+' '+a+' gold')}
- if(act==='gt'){const a=Math.floor(me.troops*pc);if(a<5)return toast('You have too few troops to give');me.troops-=a;o.troops+=a;o.fav+=a/30;return toast('You sent '+o.name+' '+a+' troops')}
+ if(act==='gg'){const a=Math.floor(me.gold*pc);if(a<1)return toast('You have no gold to give');me.gold-=a;o.gold+=a;o.fav+=a/60;note(o,me.name+' gave you '+a+' gold');return toast('You gave '+o.name+' '+a+' gold')}
+ if(act==='gt'){const a=Math.floor(me.troops*pc);if(a<5)return toast('You have too few troops to give');me.troops-=a;o.troops+=a;o.fav+=a/30;note(o,me.name+' sent you '+a+' troops');return toast('You sent '+o.name+' '+a+' troops')}
  if(act==='ag'||act==='at'){if(tk-o.cd<120)return toast(o.name+' wants time to think. Ask again in a few seconds');o.cd=tk;
-  const k=act==='ag'?'gold':'troops',hostile=o.att.some(a=>a.t===1)||tk<o.hu,ch=hostile?0:me.al.has(t)?.8:Math.min(.5,o.fav/8)*[1.3,1,.7][g];
+  const k=act==='ag'?'gold':'troops',hostile=o.att.some(a=>a.t===me.id)||tk<o.hu,ch=hostile?0:me.al.has(t)?.8:Math.min(.5,o.fav/8)*[1.3,1,.7][g];
   if(Math.random()>=ch)return toast(o.name+' refused'+(hostile?' (they are hostile to you)':''));
   const a=Math.floor(o[k]*Math.min(pc,.5));if(a<(k==='gold'?5:10))return toast(o.name+" can't spare any "+k);
   o[k]-=a;me[k]+=a;o.fav=Math.max(0,o.fav-a/(k==='gold'?60:30)*.5);return toast(o.name+' sent you '+a+' '+k)}
  if(act==='gl'){const n=Math.min(Math.ceil(me.tiles*Math.min(pc,.5)),me.tiles-1);if(n<1)return toast('You have no land to spare');
-  const st=nearestOwn(1,cmI);if(st<0)return;const t=blob(1,st,n);moveLand(me,o,t);o.fav+=t.length/15;return toast('You gave '+o.name+' '+t.length+' tiles'+(pc>.5?' (max half your land)':''))}
+  const st=nearestOwn(me.id,I_);if(st<0)return;const t=blob(me.id,st,n);moveLand(me,o,t);o.fav+=t.length/15;note(o,me.name+' gave you '+t.length+' tiles');return toast('You gave '+o.name+' '+t.length+' tiles'+(pc>.5?' (max half your land)':''))}
  if(act==='al'){if(tk-o.cd<120)return toast(o.name+' wants time to think. Ask again in a few seconds');o.cd=tk;
-  const hostile=o.att.some(a=>a.t===1)||tk<o.hu,ch=hostile?0:(me.al.has(t)?.55:Math.min(.35,o.fav/12))*[1.3,1,.7][g];
+  const hostile=o.att.some(a=>a.t===me.id)||tk<o.hu,ch=hostile?0:(me.al.has(t)?.55:Math.min(.35,o.fav/12))*[1.3,1,.7][g];
   if(Math.random()>=ch)return toast(o.name+' refused'+(hostile?' (they are hostile to you)':''));
   const n=Math.min(Math.floor(o.tiles*Math.min(pc,.35)),o.tiles-1);if(n<3)return toast(o.name+" can't spare any land");
-  const st=own[cmI]===t?cmI:nearestOwn(t,cmI);if(st<0)return;const tl=blob(t,st,n);moveLand(o,me,tl);o.fav=Math.max(0,o.fav-tl.length/30);return toast(o.name+' gave you '+tl.length+' tiles')}
+  const st=own[I_]===t?I_:nearestOwn(t,I_);if(st<0)return;const tl=blob(t,st,n);moveLand(o,me,tl);o.fav=Math.max(0,o.fav-tl.length/30);return toast(o.name+' gave you '+tl.length+' tiles')}
  if(act==='ally'){if(tk<o.acd)return toast(o.name+' wants time to think. Try again later');o.acd=tk+600;
-  const hostile=o.att.some(a=>a.t===1)||tk<o.hu,ch=hostile?0:Math.min(.95,[.8,.55,.35][g]+o.fav/10)*(tk<me.tr?.4:1);
-  if(Math.random()<ch){link(me,o,true);return toast(o.name+' accepted your alliance!')}return toast(o.name+' refused'+(hostile?' (you attacked them recently)':tk<me.tr?' (they remember your betrayal)':''))}
- if(act==='brk'){link(me,o,false);for(const q of P)q.fav=Math.max(0,q.fav-(q===o?3:2));me.tr=tk+3000;toast('You ended your alliance with '+o.name+'. Everyone trusts you less')}}
+  const hostile=o.att.some(a=>a.t===me.id)||tk<o.hu,ch=hostile?0:Math.min(.95,[.8,.55,.35][g]+o.fav/10)*(tk<me.tr?.4:1);
+  if(Math.random()<ch){link(me,o,true);note(o,me.name+' allied with you');return toast(o.name+' accepted your alliance!')}return toast(o.name+' refused'+(hostile?' (you attacked them recently)':tk<me.tr?' (they remember your betrayal)':''))}
+ if(act==='brk'){link(me,o,false);note(o,me.name+' ended your alliance');for(const q of P)q.fav=Math.max(0,q.fav-(q===o?3:2));me.tr=tk+3000;toast('You ended your alliance with '+o.name+'. Everyone trusts you less')}}
 
 let tk=0,BB=[],NK=[],EX=[],WS=[],cont=false,ur=null,TS=[],TN=0,replay=false,ownReal=null,rpT=0,rpPlay=false,rpSp=1,RS=null,SN=[],SI=50,LWAR=new Map(),EVL=[],lastF=0,picking=false,paused=false,SP=1,T0=0,prop=null,propT=0;
 function step(){
@@ -841,15 +841,15 @@ function hostMsg(m){
  if(m.k==='j'){let sl=SL.get(m.cid);if(!sl){const k=P.findIndex((p,k)=>k>0&&p.bot&&p.tiles>0);if(k<0)return msend({k:'i',cid:m.cid,full:1});sl=k+1;SL.set(m.cid,sl);P[k].bot=false;P[k].name=fixName(String(m.name||'Player')).replace(/[<>&"]/g,'').slice(0,14);toast(P[k].name+' joined')}
   return msend({k:'i',cid:m.cid,sl,mode:curMap,nb:$('nb').value,df:$('df').value})}
  const sl=SL.get(m.cid);if(!sl||over||picking)return;const p=P[sl-1],pc=Math.min(1,Math.max(.1,+m.pc||.4)),i=m.i|0;
- if(m.k==='a')startAttack(p,m.t|0,pc);else if(m.k==='s')sendBoat(p,i,pc);
+ if(m.k==='d'){if((m.t|0)!==p.id)dipl(String(m.a),p,m.t|0,i,Math.min(100,Math.max(1,+m.m||25)),Math.min(100,Math.max(10,+m.pw||40)))}else if(m.k==='a')startAttack(p,m.t|0,pc);else if(m.k==='s')sendBoat(p,i,pc);
  else if(m.k==='b'){const t=m.tool;if(t==='nuke')launchNuke(p,i);else if(t==='city')place(p,i,1,true);else if(t==='fac')place(p,i,2,true);else if(t==='def'||t==='sam'||t==='port')placeX(p,i,t==='def'?5:t==='sam'?6:7);else if(t==='ship')deployShip(p,i);else if(t==='silo')placeSilo(p,i)}dirty=1}
 function applySnap(m){const o=unrle(m.o);for(let i=0;i<N;i++)o[i]=perm(o[i]);own=o;B=new Map();for(let k=0;k<m.b.length;k+=2)B.set(m.b[k],m.b[k+1]);
  m.p.forEach((s,hk)=>{const p=P[perm(hk+1)-1];if(!p)return;p.troops=s.tr;p.gold=s.g;p.tiles=s.ti;p.cx=s.cx;p.cy=s.cy;p.n=s.n;p.dead=s.d;p.al=new Set(s.al.map(perm));p.att=s.at.map(a=>({t:perm(a[0]),n:a[1]}));
   if(p.fk!==s.fk){p.fk=s.fk;p.name=s.nm;p.fl=s.f;p.flag=mkFlag(s.f);p.fu=null}else p.name=s.nm});
  recount();tk=m.tk;dirty=1;if(m.win&&!MW){MW=1;if(perm(m.win)===1){winGold();if(RK&&!MR){MR=1;ranked(true)}}else{toast(P[perm(m.win)-1].name+' won the match');if(RK&&!MR){MR=1;ranked(false)}}}if(RK&&!MR&&tk>100&&!P[0].tiles){MR=1;ranked(false);toast('You were eliminated')}}
 function clientMsg(m){
- if(m.k==='i'&&m.cid===CID){if(m.full)return toast('Room is full');MPC=1;MH=m.sl;$('mode').value=m.mode;$('nb').value=m.nb;$('df').value=m.df;init();picking=false;$('pick').style.display='none';clearInterval(timer);paused=true;$('pz').onclick=$('sp').onclick=()=>toast('Host controls pause and speed');hideMM();paused=true;$('mpS').style.display='';toast('Joined! You are '+cu.name)}
- else if(m.k==='S'&&MPC)applySnap(m)}
+ if(m.k==='i'&&m.cid===CID){if(m.full)return toast('Room is full');MPC=1;MH=m.sl;$('mode').value=m.mode;$('nb').value=m.nb;$('df').value=m.df;init();picking=false;$('pick').style.display='none';clearInterval(timer);paused=true;PZ0=$('pz').onclick;SP0=$('sp').onclick;$('pz').onclick=$('sp').onclick=()=>toast('Host controls pause and speed');hideMM();paused=true;$('mpS').style.display='';toast('Joined! You are '+cu.name)}
+ else if(m.k==='S'&&MPC)applySnap(m);else if(m.k==='T'&&m.cid===CID)toast(String(m.m))}
 /* ---------- factions: [TAG] in a name (max 3 characters) puts you in that faction; members are always allied ---------- */
 const fixName=v=>{const m=/^\s*\[([^\]]*)\]\s*(.*)$/.exec(v);if(!m)return v;const t=m[1].replace(/[^A-Za-z0-9]/g,'').slice(0,3).toUpperCase();return t?'['+t+'] '+m[2]:m[2]};
 function facOf(x){const p=typeof x==='number'?P[x-1]:x,m=p&&/^\[([A-Z0-9]{1,3})\]/.exec(p.name||'');return m?m[1]:''}
@@ -917,6 +917,14 @@ async function ranked(win){RK=0;RKM=1;const c=gsb();if(!c||!TOK)return;const r=a
 /* cheats are solo-only: blocked and hidden in hosted, joined, matchmade and ranked games; using one also voids gold */
 let CHEATED=0;const cheat0=cheat;cheat=function(c){if(MPH||MPC||RK)return toast('Cheats are disabled in online games');CHEATED=1;cheat0(c)};
 setInterval(()=>{const on=MPH||MPC;document.querySelectorAll('.cb').forEach(b=>{const d=b.closest('details');if(d)d.style.display=on?'none':''})},500);
+/* game over: back to the main menu (and leave any online room) */
+let PZ0=null,SP0=null;
+function leaveOnline(){if(mch&&sb){sb.removeChannel(mch);mch=null}if(MPC&&PZ0){$('pz').onclick=PZ0;$('sp').onclick=SP0}MPH=0;MPC=0;SL=new Map();RK=0;RKM=1;$('mpS').style.display='none'}
+$('ovHome').onclick=()=>{leaveOnline();$('ov').style.display='none';showMM(false)};
+/* right-click menu works for every player: joiners send the action, the host runs it for them and replies */
+function dmsg(id,t){for(const[c,sl]of SL)if(sl===id)return msend({k:'T',cid:c,m:t})}
+function note(o,m){if(o.bot)return;if(o===P[0])window.toast(m);else dmsg(o.id,m)}
+const dipl0=dipl;dipl=function(act){if(!MPC)return dipl0(act);msend({k:'d',cid:CID,a:act,t:perm(cmT),i:cmI,m:cmAmt,pw:$('pct').value})};
 const _sA=startAttack,_sB=sendBoat,_bC=buildClick;
 startAttack=function(p,t,pc){if(!MPC)return _sA(p,t,pc);msend({k:'a',cid:CID,t:perm(t),pc})};
 sendBoat=function(p,i,pc){if(!MPC)return _sB(p,i,pc);msend({k:'s',cid:CID,i,pc});return[true,'Boat sent']};
