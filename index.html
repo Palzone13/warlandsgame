@@ -90,7 +90,7 @@ input[type=range]{flex:1;width:100%;min-width:60px;height:28px;accent-color:var(
 <label>Teams <select id="nb"><option value="8">8</option><option value="16">16</option><option value="24">24</option><option value="32">32</option></select></label>
 <label>Bots <select id="df"><option value="0" selected>Easy</option><option value="1">Normal</option><option value="2">Hard</option></select></label>
 <details style="margin:6px 0"><summary><b>🕹 Cheats</b></summary><div style="margin-top:8px"><button class="cb" data-c="g1">+1,000 gold</button><button class="cb" data-c="g2">+25,000 gold</button><button class="cb" data-c="t1">+1,000 troops</button><button class="cb" data-c="t2">+20,000 troops</button><button class="cb" data-c="s">Free silo</button><button class="cb" data-c="nk">Reset nuke timer</button></div></details>
-<details style="margin:6px 0"><summary><b>⚙ Your country</b></summary><div style="display:grid;gap:6px;margin-top:8px"><label>Name <input id="cn" value="You" maxlength="14" style="width:100%;box-sizing:border-box"></label><label>Team colour <input id="cc" type="color" value="#3b82f6"></label><label>Pattern <select id="ct"></select></label><div>Colours <input id="ca" type="color" value="#2563eb" title="Background"> <input id="cb" type="color" value="#ffffff" title="Pattern colour 1"> <input id="cd" type="color" value="#ef4444" title="Pattern colour 2"></div><label>Emblem <select id="ce"></select></label><label>Emblem position <select id="cs"></select></label><label>Emblem colour <input id="ck" type="color" value="#facc15"></label><canvas id="cp" width="120" height="80" style="width:120px;height:80px"></canvas><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="cr" type="button">🎲 Random flag</button><button id="cr2" type="button">🎲 Random country</button></div></div></details>
+<details style="margin:6px 0"><summary><b>⚙ Your country</b></summary><div style="display:grid;gap:6px;margin-top:8px"><label>Name <input id="cn" value="You" maxlength="20" style="width:100%;box-sizing:border-box"></label><label>Team colour <input id="cc" type="color" value="#3b82f6"></label><label>Pattern <select id="ct"></select></label><div>Colours <input id="ca" type="color" value="#2563eb" title="Background"> <input id="cb" type="color" value="#ffffff" title="Pattern colour 1"> <input id="cd" type="color" value="#ef4444" title="Pattern colour 2"></div><label>Emblem <select id="ce"></select></label><label>Emblem position <select id="cs"></select></label><label>Emblem colour <input id="ck" type="color" value="#facc15"></label><canvas id="cp" width="120" height="80" style="width:120px;height:80px"></canvas><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="cr" type="button">🎲 Random flag</button><button id="cr2" type="button">🎲 Random country</button></div></div></details>
 <div class="mut">Start: tap land to choose where you spawn. Drag to pan, scroll or pinch to zoom. Tap land to attack its owner (gray land is neutral and cheap). You can only attack territory touching yours. Land on another continent? Tap it to send a boat that lands a beachhead. Tap "In battle" to recall your troops. ⏸ pauses and the × button changes game speed.<br><br><b>Trade:</b> merchant ships sail to your coast now and then (more often if you own ports). Accept their offers to swap gold, troops and land, or decline and they leave.<br><br><b>Navy:</b> build a ⚓ Port on the coast (+1.5 gold/s), then pick 🚢 Ship and tap open sea to deploy a warship. It guards that spot and sinks enemy boats and ships that come near. Ships have 3 hit points.<br><br><b>Defence:</b> 🛡 posts make enemies pay triple to take land near them. 📡 SAM sites shoot down enemy nukes flying nearby (30s reload).<br><br><b>Nukes:</b> build a ☢ Silo on your land, then pick the 🚀 Nuke tool and tap any enemy land. One launch per minute; it wipes out land, buildings and troops in a big blast.<br><br><b>Diplomacy:</b> right-click (or hold your finger on) a country to go fight it, give or ask for gold, troops and land, or ask to ally. Bots may propose alliances to you, and band together against a runaway leader. Breaking an alliance makes everyone trust you less. Huge empires, yours included once you pass 30% of the map, can suffer a civil war and split in two. You get a 15 second warning and can pay gold to quell it.</div></div>
 <div id="lb" class="pnl"></div>
 <div id="zm"><button id="zi" class="tb">+</button><button id="zo" class="tb">−</button><button id="zr" class="tb">⤢</button><button id="zh" class="tb" title="Go to my land">◎</button></div>
@@ -106,12 +106,14 @@ input[type=range]{flex:1;width:100%;min-width:60px;height:28px;accent-color:var(
 <div id="bot"><div class="pnl"><div class="tools"><button class="tb on" data-t="atk" title="Attack (A)"><i>⚔</i>Attack</button><button class="tb" data-t="city" id="bC" title="City (C)"></button><button class="tb" data-t="fac" id="bF" title="Factory (F)"></button><button class="tb" data-t="road" id="bR" title="Road (R)"></button><button class="tb" data-t="def" id="bD" title="Defence post (D)"></button><button class="tb" data-t="sam" id="bM" title="SAM site (M)"></button><button class="tb" data-t="port" id="bP" title="Port (P)"></button><button class="tb" data-t="ship" id="bW" title="Warship (W)"></button><button class="tb" data-t="silo" id="bS" title="Silo (S)"></button><button class="tb" data-t="nuke" id="bN" title="Nuke (N)"></button></div>
 <div class="ctl"><label>Attack strength: <b id="pv">40%</b> <input id="pct" type="range" min="10" max="100" step="5" value="40"></label><label><input type="checkbox" id="auto" checked> Auto road</label></div><div class="mut" id="bh" style="margin-top:4px;text-align:center"></div></div></div>
 <div id="mm"><div class="pnl" id="mmBox"><h1>WARLANDS</h1><div class="mut">Conquer 60% of the map</div>
-<label>Name <input id="mmN" maxlength="14"><input id="mmC" type="color" title="Team colour"></label>
+<label>Name <input id="mmN" maxlength="20" placeholder="[TAG] Name"><input id="mmC" type="color" title="Team colour"></label>
+<div id="acc" style="display:grid;gap:6px"><input id="acE" placeholder="Username" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false"><input id="acP" type="password" placeholder="Password"><div style="display:flex;gap:6px;justify-content:center"><button id="acIn">Sign in</button><button id="acUp">Sign up</button><button id="acOut" style="display:none">Sign out</button></div><div id="acS" class="mut" style="font-size:12px">Join a faction: put a tag in your name, like [ABC] Pal (max 3 characters)</div></div>
 <label>Map <select id="mmMap"></select></label>
 <label>Teams <select id="mmNb"></select></label>
 <label>Bots <select id="mmDf"></select></label>
 <button id="mmP">▶ Play</button><button id="mmR" style="display:none">Resume game</button><button id="mmH" class="tb">How to play</button>
 <div class="mut">🌐 Online (host the file on your own site)</div><div style="display:flex;gap:6px"><button id="mmHost">Host</button><input id="mmCode" placeholder="Code" maxlength="4" style="flex:1;text-transform:uppercase"><button id="mmJoin">Join</button></div>
+<div style="display:flex;gap:6px"><button id="mmFind" style="flex:1">⚔ Find match</button><button id="mmLb" class="tb" style="flex:1">🏆 Leaderboard</button></div><div id="mmQ" class="mut" style="font-size:12px"></div><div id="lbBoard" class="mut" style="display:none;text-align:left;font-size:12px;max-height:200px;overflow:auto"></div>
 <div id="mmHow" class="mut">Pick a spawn on free land, then tap enemy or neutral land touching yours to attack. Drag to pan, scroll or pinch to zoom. Build cities and factories for troops and gold, add ports and warships for the sea, and silos for nukes. Right-click or long-press a country for diplomacy. Open ☰ for cheats and your flag.</div></div></div>
 <div id="ov"><div id="msg"></div><button id="rpw2">🎬 Watch replay</button><button id="keep" style="display:none">Keep playing</button><button id="again">Play again</button></div>
 <script>
@@ -719,7 +721,7 @@ function hud(){const m=P[0];
  const tb=(ic,n,c)=>`<i>${ic}</i>${n}<small>${c}</small>`,rd=m.ns?(tk>=m.nk?'READY':Math.ceil((m.nk-tk)/10)+'s'):'no silo';
  setH('bC',tb('🏙','City',CITY_C(m)+'g'));setH('bF',tb('🏭','Factory',FAC_C(m)+'g'));setH('bR',tb('🛣','Road',ROAD_C+'g/tile'));setH('bD',tb('🛡','Defence',DEF_C(m)+'g'+(m.nd?' ×'+m.nd:'')));setH('bM',tb('📡','SAM',SAM_C(m)+'g'+(m.nm?' ×'+m.nm:'')));setH('bP',tb('⚓','Port',PORT_C(m)+'g'+(m.np?' ×'+m.np:'')));setH('bW',tb('🚢','Ship',m.np?SHIP_C+'g ×'+WS.filter(s=>s.o===1).length:'need port'));setH('bS',tb('☢','Silo',SILO_C(m)+'g'+(m.ns?' ×'+m.ns:'')));setH('bN',tb('🚀','Nuke',rd));$('hN').textContent=rd}$('hL').textContent=(m.tiles/landCount*100).toFixed(1)+'%';
  $('hB').textContent=Math.floor(m.att.reduce((s,a)=>s+a.n,0));
- $('lb').innerHTML='<b>Leaderboard</b>'+lbList().map(p=>
+ $('lb').innerHTML='<b>Leaderboard</b>'+facRows()+lbList().map(p=>
   `<div style="opacity:${p.tiles?1:.4}"><img src="${p.fu||(p.fu=p.flag.toDataURL())}" style="width:20px;height:13px;border-radius:2px;outline:2px solid ${HEX[p.id-1]}">${p.name}${P[0].al.has(p.id)?' 🤝':''}<span class="mut" style="margin-left:auto">${(p.tiles/landCount*100).toFixed(1)}%</span></div>`).join('')}
 let vx=0,vy=0,vz=1,moved=0,vzMin=1,RA=1;const ptr=new Map();
 const clickAt=e=>{if(over||replay)return;const r=cv.getBoundingClientRect(),
@@ -834,9 +836,9 @@ function unrle(r){const a=new Uint8Array(N);let i=0;for(let k=0;k<r.length;k+=2)
 function mpConnect(code,onm){if(!window.supabase)return toast('Supabase failed to load (is this page on your own host?)');sb=sb||supabase.createClient(SBU,SBK);
  mch=sb.channel('wl-'+code,{config:{broadcast:{self:false}}});mch.on('broadcast',{event:'m'},({payload})=>onm(payload)).subscribe(st=>{if(st==='SUBSCRIBED'&&mpReady)mpReady();if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')toast('Could not reach Supabase')})}
 function snapMsg(){const b=[];for(const[i,t]of B)b.push(i,t);
- return{k:'S',tk,o:rle(own),b,p:P.map(p=>({tr:p.troops,g:p.gold,ti:p.tiles,cx:p.cx||0,cy:p.cy||0,n:p.n||0,d:p.dead?1:0,al:[...p.al],at:p.att.map(a=>[a.t,a.n]),nm:p.name,f:p.fl,fk:JSON.stringify(p.fl)}))}}
+ return{k:'S',tk,win:(over&&LW1)?LW1.id:0,o:rle(own),b,p:P.map(p=>({tr:p.troops,g:p.gold,ti:p.tiles,cx:p.cx||0,cy:p.cy||0,n:p.n||0,d:p.dead?1:0,al:[...p.al],at:p.att.map(a=>[a.t,a.n]),nm:p.name,f:p.fl,fk:JSON.stringify(p.fl)}))}}
 function hostMsg(m){
- if(m.k==='j'){let sl=SL.get(m.cid);if(!sl){const k=P.findIndex((p,k)=>k>0&&p.bot&&p.tiles>0);if(k<0)return msend({k:'i',cid:m.cid,full:1});sl=k+1;SL.set(m.cid,sl);P[k].bot=false;P[k].name=String(m.name||'Player').replace(/[<>&"]/g,'').slice(0,14);toast(P[k].name+' joined')}
+ if(m.k==='j'){let sl=SL.get(m.cid);if(!sl){const k=P.findIndex((p,k)=>k>0&&p.bot&&p.tiles>0);if(k<0)return msend({k:'i',cid:m.cid,full:1});sl=k+1;SL.set(m.cid,sl);P[k].bot=false;P[k].name=fixName(String(m.name||'Player')).replace(/[<>&"]/g,'').slice(0,14);toast(P[k].name+' joined')}
   return msend({k:'i',cid:m.cid,sl,mode:$('mode').value,nb:$('nb').value,df:$('df').value})}
  const sl=SL.get(m.cid);if(!sl||over||picking)return;const p=P[sl-1],pc=Math.min(1,Math.max(.1,+m.pc||.4)),i=m.i|0;
  if(m.k==='a')startAttack(p,m.t|0,pc);else if(m.k==='s')sendBoat(p,i,pc);
@@ -844,10 +846,64 @@ function hostMsg(m){
 function applySnap(m){const o=unrle(m.o);for(let i=0;i<N;i++)o[i]=perm(o[i]);own=o;B=new Map();for(let k=0;k<m.b.length;k+=2)B.set(m.b[k],m.b[k+1]);
  m.p.forEach((s,hk)=>{const p=P[perm(hk+1)-1];if(!p)return;p.troops=s.tr;p.gold=s.g;p.tiles=s.ti;p.cx=s.cx;p.cy=s.cy;p.n=s.n;p.dead=s.d;p.al=new Set(s.al.map(perm));p.att=s.at.map(a=>({t:perm(a[0]),n:a[1]}));
   if(p.fk!==s.fk){p.fk=s.fk;p.name=s.nm;p.fl=s.f;p.flag=mkFlag(s.f);p.fu=null}else p.name=s.nm});
- recount();tk=m.tk;dirty=1}
+ recount();tk=m.tk;dirty=1;if(m.win&&!MW){MW=1;if(perm(m.win)===1)winGold();else toast(P[perm(m.win)-1].name+' won the match')}}
 function clientMsg(m){
  if(m.k==='i'&&m.cid===CID){if(m.full)return toast('Room is full');MPC=1;MH=m.sl;$('mode').value=m.mode;$('nb').value=m.nb;$('df').value=m.df;init();picking=false;$('pick').style.display='none';clearInterval(timer);paused=true;$('pz').onclick=$('sp').onclick=()=>toast('Host controls pause and speed');hideMM();paused=true;$('mpS').style.display='';toast('Joined! You are '+cu.name)}
  else if(m.k==='S'&&MPC)applySnap(m)}
+/* ---------- factions: [TAG] in a name (max 3 characters) puts you in that faction; members are always allied ---------- */
+const fixName=v=>{const m=/^\s*\[([^\]]*)\]\s*(.*)$/.exec(v);if(!m)return v;const t=m[1].replace(/[^A-Za-z0-9]/g,'').slice(0,3).toUpperCase();return t?'['+t+'] '+m[2]:m[2]};
+const facOf=x=>{const p=typeof x==='number'?P[x-1]:x,m=p&&/^\[([A-Z0-9]{1,3})\]/.exec(p.name||'');return m?m[1]:''};
+const link0=link;link=function(a,b,on){if(!on&&facOf(a)&&facOf(a)===facOf(b))return toast('Faction members stay allied');return link0(a,b,on)};
+function syncFac(){if(MPC||!P||picking&&false)return;for(const a of P)for(const b of P)if(a.id<b.id&&a.tiles&&b.tiles){const f=facOf(a);if(f&&f===facOf(b)&&!a.al.has(b.id))link0(a,b,true)}}
+function botFac(){if(MPC)return;if(BOTS.length){const s=[...BOTS].sort(()=>Math.random()-.5);let k=0;for(const p of P)if(p.bot&&s[k]){p.pb=s[k].name;p.name='['+s[k].tag+'] '+s[k].name;k++}return}const T=['RED','OAK','ICE','SUN','WLF','ASH','SEA'],ids=P.filter(p=>p.bot).map(p=>p.id).sort(()=>Math.random()-.5);
+ for(let k=0,f=0;k+1<ids.length&&f<T.length;k+=3,f++)ids.slice(k,k+3).forEach(id=>P[id-1].name='['+T[f]+'] '+P[id-1].name.replace(/^\[.*?\]\s*/,''))}
+function facRows(){const m=new Map();for(const p of P){const f=facOf(p);if(f)m.set(f,(m.get(f)||0)+p.tiles)}if(!m.size)return'';
+ return[...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([f,t])=>'<div><b>['+f+']</b><span class="mut" style="margin-left:auto">'+(t/landCount*100).toFixed(1)+'%</span></div>').join('')+'<hr style="border:0;border-top:1px solid var(--bd);margin:3px 0">'}
+const init0=init;init=function(){init0();botFac();syncFac()};$('again').onclick=init;setInterval(syncFac,1500);
+$('mmN').oninput=()=>{const v=fixName($('mmN').value);if(v!==$('mmN').value){$('mmN').value=v;toast('Faction tag: max 3 characters')}$('cn').value=v;applyCust()};
+$('cn').addEventListener('input',()=>{const v=fixName($('cn').value);if(v!==$('cn').value){$('cn').value=v;applyCust()}});
+/* ---------- accounts (Supabase Auth); the account name, including its [TAG], is remembered ---------- */
+const gsb=()=>sb=sb||(window.supabase?supabase.createClient(SBU,SBK):null);
+function accUI(u){const n=u&&fixName((u.user_metadata&&u.user_metadata.name)||(u.email||'').split('@')[0]);
+ for(const id of['acIn','acUp','acE','acP'])$(id).style.display=u?'none':'';$('acOut').style.display=u?'':'none';
+ if(u){$('acS').textContent='Signed in as '+n;$('mmN').value=$('cn').value=n;applyCust()}}
+async function acAuth(up){const c=gsb();if(!c)return toast('Supabase failed to load (host the file on your own site)');const un=$('acE').value.trim().toLowerCase(),pw=$('acP').value;if(!/^[a-z0-9_]{3,20}$/.test(un))return toast('Username: 3 to 20 letters, numbers or _');const em=un+'@warlands.game';
+ const r=up?await c.auth.signUp({email:em,password:pw,options:{data:{name:fixName($('mmN').value||'Player')}}}):await c.auth.signInWithPassword({email:em,password:pw});
+ if(r.error)return toast(r.error.message);if(up&&!r.data.session)return toast('Sign-up worked, but Supabase wants email confirmation. Turn it off in Auth settings');accUI(r.data.user)}
+$('acIn').onclick=()=>acAuth(0);$('acUp').onclick=()=>acAuth(1);
+$('acOut').onclick=async()=>{await gsb().auth.signOut();for(const id of['acIn','acUp','acE','acP'])$(id).style.display='';$('acOut').style.display='none';$('acS').textContent='Join a faction: put a tag in your name, like [ABC] Pal (max 3 characters)'};
+let acT;$('mmN').addEventListener('input',()=>{clearTimeout(acT);acT=setTimeout(async()=>{const c=gsb();if(!c)return;const{data}=await c.auth.getSession();if(data.session)c.auth.updateUser({data:{name:$('mmN').value}})},800)});
+setTimeout(async()=>{const c=gsb();if(!c)return;const{data}=await c.auth.getSession();if(data.session)accUI(data.session.user)},300);
+/* ---------- gold, team leaderboard and matchmaking ---------- */
+let LW1=null,MW=0;const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const end0=end;end=function(m){LW1=P.find(p=>p.tiles>=landCount*.6)||null;end0(m);if(/^Victory/.test(m))winGold();else if(LW1&&LW1.bot&&LW1.pb)botWin(LW1.pb)};
+let BOTS=[];function botWin(n){const c=gsb();if(c)c.rpc('wl_bot_win',{p_name:n})}
+setTimeout(async()=>{const c=gsb();if(!c)return;const r=await c.from('wl_bots').select('name,tag');if(!r.error&&r.data)BOTS=r.data;c.rpc('wl_bot_tick')},400);
+const gmsg=t=>{toast(t);$('msg').insertAdjacentHTML('beforeend','<div style="font-size:14px;margin-top:8px">'+esc(t)+'</div>')};
+async function winGold(){const c=gsb();if(!c)return;const{data}=await c.auth.getSession();if(!data.session)return gmsg('Sign in to earn gold for your team');
+ const r=await c.rpc('wl_win',{p_name:cu.name,p_tag:facOf(P[0])});
+ gmsg(r.error?'Could not save gold: '+r.error.message:r.data==null?'No gold: you won again too quickly':'🏆 +100 gold! Your total: '+r.data)}
+async function lbLoad(){const b=$('lbBoard'),c=gsb();if(b.style.display==='block'){b.style.display='none';return}b.style.display='block';b.textContent='Loading…';
+ if(!c){b.textContent='Supabase not available (host the file on your own site)';return}
+ await c.rpc('wl_bot_tick');const[t,p]=await Promise.all([c.from('wl_teams').select('*').limit(10),c.from('wl_top').select('name,tag,gold,wins,bot').order('gold',{ascending:false}).limit(10)]);
+ if(t.error||p.error){b.textContent='Run warlands_setup.sql in Supabase first ('+(t.error||p.error).message+')';return}
+ const row=(a,g,w)=>'<div style="display:flex;gap:6px"><span>'+a+'</span><span style="margin-left:auto">'+g+' 🪙 · '+w+' wins</span></div>';
+ b.innerHTML='<b>🏆 Teams with the most gold</b>'+(t.data.map((r,i)=>row((i+1)+'. ['+esc(r.tag)+'] ('+r.members+')',r.gold,r.wins)).join('')||'<div>No teams yet. Win a game with a [TAG] in your name!</div>')+'<br><b>Top players</b>'+(p.data.map((r,i)=>row((i+1)+'. '+(r.bot?'🤖 ':'')+(r.tag?'['+esc(r.tag)+'] ':'')+esc(r.name),r.gold,r.wins)).join('')||'<div>No winners yet</div>')}
+$('mmLb').onclick=lbLoad;
+let qch=null,qKey='',qJoined=0,qIv=null,qT0=0;
+function qStop(){clearInterval(qIv);if(qch&&sb)sb.removeChannel(qch);qch=null;$('mmFind').textContent='⚔ Find match';$('mmQ').textContent=''}
+function qCheck(){if(!qch)return;const l=Object.entries(qch.presenceState()).map(([k,v])=>({k,t:v[0].t})).sort((a,b)=>a.t-b.t||(a.k<b.k?-1:1));
+ $('mmQ').textContent='Searching… '+l.length+' player'+(l.length===1?'':'s')+' in the queue + '+Math.min(5,Math.floor((Date.now()-qT0)/2000))+' bots';
+ const wt=Date.now()-(l.length>1?l[1].t:l[0].t);if(qJoined||!l.length||l[0].k!==qKey||wt<(l.length>1?6000:10000))return;
+ qJoined=1;const ids=l.slice(0,8).map(x=>x.k),M=['world','na','eu','as','af','oc','atl','pac'],c0=qch;
+ $('mode').value=M[Math.random()*M.length|0];$('mmHost').onclick();if(picking)$('rs').onclick();
+ const code=$('mpC').textContent;let n=0;const iv=setInterval(()=>{c0.send({type:'broadcast',event:'room',payload:{code,ids}});if(++n>=4){clearInterval(iv);qStop()}},1500)}
+$('mmFind').onclick=()=>{if(qch)return qStop();const c=gsb();if(!c)return toast('Supabase failed to load (host the file on your own site)');
+ qKey=Math.random().toString(36).slice(2);qJoined=0;qT0=Date.now();qch=c.channel('wl-mm',{config:{presence:{key:qKey}}});
+ qch.on('broadcast',{event:'room'},({payload})=>{if(qJoined||!payload.ids.includes(qKey))return;qJoined=1;qStop();$('mmCode').value=payload.code;$('mmJoin').onclick();
+  let n=0;const iv=setInterval(()=>{if(MPC||++n>10)return clearInterval(iv);msend({k:'j',cid:CID,name:cu.name})},2000)});
+ qch.subscribe(async st=>{if(st==='SUBSCRIBED')await qch.track({t:Date.now()})});
+ $('mmFind').textContent='✖ Cancel search';qIv=setInterval(qCheck,2000)};
 const _sA=startAttack,_sB=sendBoat,_bC=buildClick;
 startAttack=function(p,t,pc){if(!MPC)return _sA(p,t,pc);msend({k:'a',cid:CID,t:perm(t),pc})};
 sendBoat=function(p,i,pc){if(!MPC)return _sB(p,i,pc);msend({k:'s',cid:CID,i,pc});return[true,'Boat sent']};
