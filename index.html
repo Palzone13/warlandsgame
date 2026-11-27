@@ -852,7 +852,7 @@ function clientMsg(m){
  else if(m.k==='S'&&MPC)applySnap(m)}
 /* ---------- factions: [TAG] in a name (max 3 characters) puts you in that faction; members are always allied ---------- */
 const fixName=v=>{const m=/^\s*\[([^\]]*)\]\s*(.*)$/.exec(v);if(!m)return v;const t=m[1].replace(/[^A-Za-z0-9]/g,'').slice(0,3).toUpperCase();return t?'['+t+'] '+m[2]:m[2]};
-const facOf=x=>{const p=typeof x==='number'?P[x-1]:x,m=p&&/^\[([A-Z0-9]{1,3})\]/.exec(p.name||'');return m?m[1]:''};
+function facOf(x){const p=typeof x==='number'?P[x-1]:x,m=p&&/^\[([A-Z0-9]{1,3})\]/.exec(p.name||'');return m?m[1]:''}
 const link0=link;link=function(a,b,on){if(!on&&facOf(a)&&facOf(a)===facOf(b))return toast('Faction members stay allied');return link0(a,b,on)};
 function syncFac(){if(MPC||!P||picking&&false)return;for(const a of P)for(const b of P)if(a.id<b.id&&a.tiles&&b.tiles){const f=facOf(a);if(f&&f===facOf(b)&&!a.al.has(b.id))link0(a,b,true)}}
 function botFac(){if(MPC)return;if(BOTS.length){const s=[...BOTS].sort(()=>Math.random()-.5);let k=0;for(const p of P)if(p.bot&&s[k]){p.pb=s[k].name;p.name='['+s[k].tag+'] '+s[k].name;k++}return}const T=['RED','OAK','ICE','SUN','WLF','ASH','SEA'],ids=P.filter(p=>p.bot).map(p=>p.id).sort(()=>Math.random()-.5);
