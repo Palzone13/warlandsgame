@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Warlands — conquest prototype</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script>
 <style>
 :root{--bg:#f4f1ea;--fg:#1d2430;--card:#fff;--mut:#6b7280;--acc:#2563eb;--bd:#d9d4c7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141b;--fg:#e6e9ef;--card:#182029;--mut:#8b95a5;--acc:#60a5fa;--bd:#2a3441;color-scheme:dark}}
@@ -26,6 +27,7 @@ body{margin:0;overflow:hidden;background:#1c3454;color:var(--fg);font:14px/1.4 s
 #zm{position:fixed;left:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px}
 #zm button{padding:6px 12px;font-size:16px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(66px + env(safe-area-inset-top,0px));max-width:90vw;display:none;background:rgba(0,0,0,.78);color:#fff;padding:6px 12px;border-radius:8px;pointer-events:none;text-align:center;z-index:15}
+#pick,#prop,#unrest,#trade{position:fixed;left:50%;transform:translateX(-50%);top:calc(110px + env(safe-area-inset-top,0px));display:none;text-align:center;z-index:16;max-width:90vw}
 #bot{position:fixed;left:0;right:0;bottom:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;pointer-events:none}
 #bot .pnl{pointer-events:auto;max-width:780px}
 .tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
@@ -67,24 +69,51 @@ input[type=range]{flex:1;width:100%;min-width:60px;height:28px;accent-color:var(
 #menu select,#menu input{font-size:16px;padding:7px 8px}
 #toast{top:calc(60px + env(safe-area-inset-top,0px));font-size:13px}
 .cb{padding:11px 14px}}
+#mm{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(28,52,84,.72),rgba(8,12,20,.93));padding:12px;overflow:auto}
+#mmBox{width:min(360px,100%);text-align:center;display:grid;gap:10px;padding:18px;max-height:100%;overflow:auto}
+#mmBox h1{margin:0;font-size:34px;letter-spacing:6px}
+#mmBox label{display:flex;align-items:center;gap:8px;text-align:left}
+#mmBox select,#mmBox input:not([type=color]){flex:1;min-width:0;font:inherit;font-size:16px;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:6px 8px}
+#mmBox input[type=color]{width:44px;height:34px;padding:0;border:1px solid var(--bd);border-radius:6px;background:none}
+#mmP{font-size:20px;padding:12px}
+#mmHow{display:none;text-align:left;font-size:12px}
+#rpcap{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));display:none;max-width:92vw;padding:8px 16px;font-size:18px;text-align:center;z-index:14;pointer-events:none}
+#rplog{position:fixed;right:6px;top:calc(116px + env(safe-area-inset-top,0px));width:240px;max-height:calc(100vh - 340px);overflow:auto;display:none;font-size:12px;padding:6px 8px;z-index:13;-webkit-user-select:none}
+#rplog div{display:flex;gap:6px;padding:3px 2px;cursor:pointer;border-bottom:1px solid var(--bd)}
+#rplog div:hover{background:rgba(127,127,127,.2)}
+@media(max-width:700px){#rplog{width:170px;font-size:11px;max-height:22vh;top:calc(108px + env(safe-area-inset-top,0px))}#rpcap{font-size:14px;padding:6px 10px}}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="top"><button class="ib" id="mb" title="Menu">☰</button><div class="st">Troops<b id="hT">0</b></div><div class="st">Land<b id="hL">0%</b></div><div class="st">In battle<b id="hB">0</b></div><div class="st">Gold<b id="hG">0</b></div><div class="st">Troops/s<b id="hR">0</b></div><div class="st">Gold/s<b id="hY">0</b></div><div class="st">☢ Nuke<b id="hN">—</b></div></div>
-<div id="menu" class="pnl"><b>Warlands</b> <span class="mut">conquer 60% of the map</span>
-<label>Map <select id="mode"><option value="world">Real world</option><option value="random">Random island</option></select></label>
+<div id="top"><button class="ib" id="mb" title="Menu">☰</button><button class="ib" id="pz" title="Pause">⏸</button><button class="ib" id="sp" title="Game speed">1×</button><div class="st">Troops<b id="hT">0</b></div><div class="st">Land<b id="hL">0%</b></div><div class="st" id="sB" style="cursor:pointer" title="Tap to recall your attacking troops">In battle ↩<b id="hB">0</b></div><div class="st">Gold<b id="hG">0</b></div><div class="st">Troops/s<b id="hR">0</b></div><div class="st">Gold/s<b id="hY">0</b></div><div class="st">☢ Nuke<b id="hN">—</b></div><div class="st" id="mpS" style="display:none">🌐 Room<b id="mpC"></b></div></div>
+<div id="menu" class="pnl"><b>Warlands</b> <span class="mut">conquer 60% of the map</span> <button id="mrp" class="tb" style="margin-left:6px">🎬 Replay</button><button id="mmb" class="tb" style="margin-left:6px">🏠 Main menu</button>
+<label>Map <select id="mode"><option value="world">Real world</option><option value="na">North America</option><option value="sa">South America &amp; Atlantic</option><option value="eu">Europe</option><option value="af">Africa &amp; Indian Ocean</option><option value="as">Asia</option><option value="oc">Oceania</option><option value="atl">Atlantic (3 continents)</option><option value="pac">Pacific Rim (4 continents)</option><option value="random">Random island</option></select></label>
 <label>Teams <select id="nb"><option value="8">8</option><option value="16">16</option><option value="24">24</option><option value="32">32</option></select></label>
 <label>Bots <select id="df"><option value="0" selected>Easy</option><option value="1">Normal</option><option value="2">Hard</option></select></label>
 <details style="margin:6px 0"><summary><b>🕹 Cheats</b></summary><div style="margin-top:8px"><button class="cb" data-c="g1">+1,000 gold</button><button class="cb" data-c="g2">+25,000 gold</button><button class="cb" data-c="t1">+1,000 troops</button><button class="cb" data-c="t2">+20,000 troops</button><button class="cb" data-c="s">Free silo</button><button class="cb" data-c="nk">Reset nuke timer</button></div></details>
 <details style="margin:6px 0"><summary><b>⚙ Your country</b></summary><div style="display:grid;gap:6px;margin-top:8px"><label>Name <input id="cn" value="You" maxlength="14" style="width:100%;box-sizing:border-box"></label><label>Team colour <input id="cc" type="color" value="#3b82f6"></label><label>Pattern <select id="ct"></select></label><div>Colours <input id="ca" type="color" value="#2563eb" title="Background"> <input id="cb" type="color" value="#ffffff" title="Pattern colour 1"> <input id="cd" type="color" value="#ef4444" title="Pattern colour 2"></div><label>Emblem <select id="ce"></select></label><label>Emblem position <select id="cs"></select></label><label>Emblem colour <input id="ck" type="color" value="#facc15"></label><canvas id="cp" width="120" height="80" style="width:120px;height:80px"></canvas><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="cr" type="button">🎲 Random flag</button><button id="cr2" type="button">🎲 Random country</button></div></div></details>
-<div class="mut">Drag to pan, scroll or pinch to zoom. Tap land to attack its owner (gray land is neutral and cheap). You can only attack territory touching yours. Land on another continent? Tap it to send a boat that lands a beachhead.<br><br><b>Nukes:</b> build a ☢ Silo on your land, then pick the 🚀 Nuke tool and tap any enemy land. One launch per minute; it wipes out land, buildings and troops in a big blast.<br><br><b>Diplomacy:</b> right-click (or hold your finger on) a country to go fight it, give or ask for gold, troops and land, or ask to ally. Allies can't attack each other.</div></div>
+<div class="mut">Start: tap land to choose where you spawn. Drag to pan, scroll or pinch to zoom. Tap land to attack its owner (gray land is neutral and cheap). You can only attack territory touching yours. Land on another continent? Tap it to send a boat that lands a beachhead. Tap "In battle" to recall your troops. ⏸ pauses and the × button changes game speed.<br><br><b>Trade:</b> merchant ships sail to your coast now and then (more often if you own ports). Accept their offers to swap gold, troops and land, or decline and they leave.<br><br><b>Navy:</b> build a ⚓ Port on the coast (+1.5 gold/s), then pick 🚢 Ship and tap open sea to deploy a warship. It guards that spot and sinks enemy boats and ships that come near. Ships have 3 hit points.<br><br><b>Defence:</b> 🛡 posts make enemies pay triple to take land near them. 📡 SAM sites shoot down enemy nukes flying nearby (30s reload).<br><br><b>Nukes:</b> build a ☢ Silo on your land, then pick the 🚀 Nuke tool and tap any enemy land. One launch per minute; it wipes out land, buildings and troops in a big blast.<br><br><b>Diplomacy:</b> right-click (or hold your finger on) a country to go fight it, give or ask for gold, troops and land, or ask to ally. Bots may propose alliances to you, and band together against a runaway leader. Breaking an alliance makes everyone trust you less. Huge empires, yours included once you pass 30% of the map, can suffer a civil war and split in two. You get a 15 second warning and can pay gold to quell it.</div></div>
 <div id="lb" class="pnl"></div>
-<div id="zm"><button id="zi" class="tb">+</button><button id="zo" class="tb">−</button><button id="zr" class="tb">⤢</button></div>
+<div id="zm"><button id="zi" class="tb">+</button><button id="zo" class="tb">−</button><button id="zr" class="tb">⤢</button><button id="zh" class="tb" title="Go to my land">◎</button></div>
 <div id="toast"></div>
 <div id="cm" class="pnl"></div>
 <div id="hold"></div>
-<div id="bot"><div class="pnl"><div class="tools"><button class="tb on" data-t="atk" title="Attack (A)"><i>⚔</i>Attack</button><button class="tb" data-t="city" id="bC" title="City (C)"></button><button class="tb" data-t="fac" id="bF" title="Factory (F)"></button><button class="tb" data-t="road" id="bR" title="Road (R)"></button><button class="tb" data-t="silo" id="bS" title="Silo (S)"></button><button class="tb" data-t="nuke" id="bN" title="Nuke (N)"></button></div>
+<div id="pick" class="pnl"><b>Choose your starting spot</b><br><span class="mut">Tap any free land</span><br><button id="rs" style="margin-top:6px">🎲 Random spot</button></div>
+<div id="rpbar" class="pnl" style="position:fixed;left:0;right:0;bottom:0;display:none;border-radius:18px 18px 0 0;border-bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:12"><div style="display:flex;gap:6px;align-items:center"><button class="tb" id="rpr">⏮</button><button class="tb" id="rpp">⏸</button><button class="tb" id="rpx">1×</button><input id="rps" type="range" min="0" max="1000" value="0" style="flex:1;min-width:60px"><span id="rpl" class="mut" style="white-space:nowrap;font-size:12px">0:00</span><button class="tb" id="rpn" title="Next event">⏭</button><button class="tb" id="rpe">✕</button></div><div class="ctl" style="margin-top:6px;flex-wrap:wrap"><label><input type="checkbox" id="ra" checked> ⚔ Wars</label><label><input type="checkbox" id="rl" checked> 🤝 Allies</label><label><input type="checkbox" id="re" checked> 🚀 Nukes &amp; boats</label><span class="mut" id="rpw"></span><label><input type="checkbox" id="rn" checked> 💬 Commentary</label></div></div>
+<div id="rpcap" class="pnl"></div><div id="rplog" class="pnl"></div>
+<div id="trade" class="pnl" style="top:calc(230px + env(safe-area-inset-top,0px))"></div>
+<div id="unrest" class="pnl" style="top:calc(160px + env(safe-area-inset-top,0px))"></div>
+<div id="prop" class="pnl"></div>
+<div id="bot"><div class="pnl"><div class="tools"><button class="tb on" data-t="atk" title="Attack (A)"><i>⚔</i>Attack</button><button class="tb" data-t="city" id="bC" title="City (C)"></button><button class="tb" data-t="fac" id="bF" title="Factory (F)"></button><button class="tb" data-t="road" id="bR" title="Road (R)"></button><button class="tb" data-t="def" id="bD" title="Defence post (D)"></button><button class="tb" data-t="sam" id="bM" title="SAM site (M)"></button><button class="tb" data-t="port" id="bP" title="Port (P)"></button><button class="tb" data-t="ship" id="bW" title="Warship (W)"></button><button class="tb" data-t="silo" id="bS" title="Silo (S)"></button><button class="tb" data-t="nuke" id="bN" title="Nuke (N)"></button></div>
 <div class="ctl"><label>Attack strength: <b id="pv">40%</b> <input id="pct" type="range" min="10" max="100" step="5" value="40"></label><label><input type="checkbox" id="auto" checked> Auto road</label></div><div class="mut" id="bh" style="margin-top:4px;text-align:center"></div></div></div>
-<div id="ov"><div id="msg"></div><button id="again">Play again</button></div>
+<div id="mm"><div class="pnl" id="mmBox"><h1>WARLANDS</h1><div class="mut">Conquer 60% of the map</div>
+<label>Name <input id="mmN" maxlength="14"><input id="mmC" type="color" title="Team colour"></label>
+<label>Map <select id="mmMap"></select></label>
+<label>Teams <select id="mmNb"></select></label>
+<label>Bots <select id="mmDf"></select></label>
+<button id="mmP">▶ Play</button><button id="mmR" style="display:none">Resume game</button><button id="mmH" class="tb">How to play</button>
+<div class="mut">🌐 Online (host the file on your own site)</div><div style="display:flex;gap:6px"><button id="mmHost">Host</button><input id="mmCode" placeholder="Code" maxlength="4" style="flex:1;text-transform:uppercase"><button id="mmJoin">Join</button></div>
+<div id="mmHow" class="mut">Pick a spawn on free land, then tap enemy or neutral land touching yours to attack. Drag to pan, scroll or pinch to zoom. Build cities and factories for troops and gold, add ports and warships for the sea, and silos for nukes. Right-click or long-press a country for diplomacy. Open ☰ for cheats and your flag.</div></div></div>
+<div id="ov"><div id="msg"></div><button id="rpw2">🎬 Watch replay</button><button id="keep" style="display:none">Keep playing</button><button id="again">Play again</button></div>
 <script>
 const W=300,H=116,N=W*H;let NB=8;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');cv.width=W*6;cv.height=H*6;const mk=()=>{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;return c},lc=mk(),mc=mk(),lg=lc.getContext('2d'),mg=mc.getContext('2d');let vec=true,PS=null;
@@ -92,7 +121,7 @@ const HEX=[],RGB=[null];function hsl2rgb(h,s,l){const a=s*Math.min(l,1-l),f=n=>{
 for(let k=0;k<40;k++){const h=k?(k*137.5)%360:215,s=k?65+(k%3)*10:85,l=k?42+(k%4)*5:58;HEX.push(`hsl(${h},${s}%,${l}%)`);RGB.push(hsl2rgb(h,s/100,l/100))}
 
 let land,own,P,landCount,over,timer;
-let B=new Map(),LIVE=new Uint8Array(N),tool='atk',roadStart=null,tt,BT=[],CMP=new Int32Array(N),LL=[],SEA=new Uint8Array(N);
+let B=new Map(),LIVE=new Uint8Array(N),DZ=new Uint8Array(N),SAMCD=new Map(),tool='atk',roadStart=null,tt,BT=[],CMP=new Int32Array(N),LL=[],SEA=new Uint8Array(N);
 const $=id=>document.getElementById(id);
 function nz(){const mk=(gw,gh)=>{const g=Array.from({length:(gw+1)*(gh+1)},Math.random);return(x,y)=>{const fx=x/W*gw,fy=y/H*gh,ix=Math.floor(fx),iy=Math.floor(fy),s=t=>t*t*(3-2*t),a=s(fx-ix),b=s(fy-iy),v=(i,j)=>g[(iy+j)*(gw+1)+ix+i];return(v(0,0)*(1-a)+v(1,0)*a)*(1-b)+(v(0,1)*(1-a)+v(1,1)*a)*b}};
 const n1=mk(5,4),n2=mk(11,8),n3=mk(22,14);
@@ -112,6 +141,20 @@ const POLY=[
 [130,31,135,34,140,35,142,40,141,45,140,41,137,37,131,34],
 [114,-22,122,-18,130,-12,137,-12,142,-11,146,-19,153,-26,151,-34,147,-39,141,-38,135,-35,130,-31,124,-34,115,-34,113,-26],
 [95,5,104,-5,106,-6,98,0],[109,1,117,7,119,1,116,-4,110,-3],[106,-6,114,-8,106,-7],[131,-1,141,-3,150,-10,142,-9,135,-4],[120,18,122,18,124,12,126,7,122,7,120,14]];
+POLY.push([172,-34,175,-37,178,-38,175,-41,174,-39],[172,-41,174,-41,171,-45,167,-46,168,-44]);
+const MAPS={world:{n:'Real world',c:-15.5,l:-15.5,s:360,t:80,h:138},
+na:{n:'North America',p:[0,1,2],c:-180,l:-172,s:200,t:84},
+sa:{n:'South America & Atlantic',p:[2,3,4,5],c:-180,l:-100,s:190,t:16},
+eu:{n:'Europe',p:[6,7,8],c:-180,l:-14,s:100,t:73},
+af:{n:'Africa & Indian Ocean',p:[4,5,6,9,11,12,13,14,15],c:-180,l:-28,s:195,t:40},
+as:{n:'Asia',p:[6,9,11,12,13,14,15],c:-180,l:26,s:190,t:78},
+oc:{n:'Oceania',p:[10,11,12,13,14,15,16,17],c:-180,l:100,s:150,t:11},
+atl:{n:'Atlantic (3 continents)',p:[0,1,2,3,4,5,6,7,8],c:-180,l:-125,s:230,t:71},
+pac:{n:'Pacific Rim (4 continents)',p:[0,2,3,6,9,10,11,12,13,14,15,16,17],c:-30,l:95,s:240,t:62}};
+let MP=MAPS.world;
+const mpp=(lo,la)=>[((lo<MP.c?lo+360:lo)-MP.l)/MP.s*W,(MP.t-la)/(MP.h||MP.s*H/W)*H];
+const MPOLY=()=>MP.p?MP.p.map(i=>POLY[i]):POLY;
+const isW=()=>$('mode').value!=='random';
 let LW=W*3,LH=H*3,lim=new ImageData(LW,LH),ld=lim.data;const lcv=document.createElement('canvas'),V=new Uint8Array(N),CR=new Uint8Array(256),CG=new Uint8Array(256),CB=new Uint8Array(256);lcv.width=LW;lcv.height=LH;const lx=lcv.getContext('2d');
 CR[0]=138;CG[0]=132;CB[0]=110;CR[255]=28;CG[255]=52;CB[255]=84;for(let k=1;k<RGB.length;k++){CR[k]=RGB[k][0];CG[k]=RGB[k][1];CB[k]=RGB[k][2]}
 function renderLayer(){
@@ -125,9 +168,9 @@ function renderLayer(){
    const k=(py*LW+px)*4,m=(s<.72&&o>0&&o<255)?.75:1;
    ld[k]=CR[o]*m;ld[k+1]=CG[o]*m;ld[k+2]=CB[o]*m;ld[k+3]=255}}
  lx.putImageData(lim,0,0)}
-function drawNew(){drawBase();drawOver()}
+function drawNew(){drawBase();replay&&RS?drawRP():drawOver()}
 function drawBase(){renderLayer();const w=cv.width,h=cv.height;
- if(vec){PS=PS||POLY.map(p=>ch(p));const sc=w*vz/W;lg.setTransform(1,0,0,1,0,0);lg.globalCompositeOperation='source-over';lg.clearRect(0,0,w,h);lg.imageSmoothingEnabled=true;lg.imageSmoothingQuality='high';lg.drawImage(lcv,0,0,w,h);drawMask(sc);lg.globalCompositeOperation='destination-in';lg.drawImage(mc,0,0);ctx.fillStyle='rgb(28,52,84)';ctx.fillRect(0,0,w,h);ctx.drawImage(lc,0,0)}
+ if(vec){PS=PS||MPOLY().map(p=>ch(p));const sc=w*vz/W;lg.setTransform(1,0,0,1,0,0);lg.globalCompositeOperation='source-over';lg.clearRect(0,0,w,h);lg.imageSmoothingEnabled=true;lg.imageSmoothingQuality='high';lg.drawImage(lcv,0,0,w,h);drawMask(sc);lg.globalCompositeOperation='destination-in';lg.drawImage(mc,0,0);ctx.fillStyle='rgb(28,52,84)';ctx.fillRect(0,0,w,h);ctx.drawImage(lc,0,0)}
  else{ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(lcv,0,0,w,h)}}
 const cu={name:'You',col:'#3b82f6',t:0,A:'#2563eb',B:'#ffffff',C:'#ef4444',e:0,K:'#facc15',s:0};
 const rh=()=>'#'+[0,0,0].map(()=>(60+Math.random()*160|0).toString(16).padStart(2,'0')).join('');
@@ -224,11 +267,11 @@ function mkFlag(f){const c=document.createElement('canvas');c.width=60;c.height=
 function setCol(id,hex){const r=[1,3,5].map(i=>parseInt(hex.substr(i,2),16));RGB[id]=r;CR[id]=r[0];CG[id]=r[1];CB[id]=r[2];HEX[id-1]=hex}
 function prev(){$('cp').getContext('2d').drawImage(mkFlag(cu),0,0,120,80)}
 function applyCust(){cu.name=($('cn').value||'You').replace(/[<>&"]/g,'');cu.col=$('cc').value;cu.t=+$('ct').value;cu.A=$('ca').value;cu.B=$('cb').value;cu.C=$('cd').value;cu.e=+$('ce').value;cu.K=$('ck').value;cu.s=+$('cs').value;
- if(P){const p=P[0];p.name=cu.name;p.fl={t:cu.t,A:cu.A,B:cu.B,C:cu.C,e:cu.e,K:cu.K,s:cu.s};p.flag=mkFlag(p.fl);p.fu=null;setCol(1,cu.col);hud()}prev();dirty=1}
+ if(P){const p=P[0];p.name=cu.name;p.fl={t:cu.t,A:cu.A,B:cu.B,C:cu.C,e:cu.e,K:cu.K,s:cu.s};p.flag=mkFlag(p.fl);p.fu=null;setCol(1,cu.col);hud()}prev();dirty=1;save()}
 function sampB(b,id,n){const m=Math.min(b.length,8+Math.floor(Math.sqrt(n))),st=Math.max(1,Math.floor(b.length/m)),r=[];for(let j=0;j<b.length&&r.length<m*2;j+=st){const i=b[j],x=i%W;let k=-1;if(x>0&&own[i-1]===id)k=i-1;else if(x<W-1&&own[i+1]===id)k=i+1;else if(i>=W&&own[i-W]===id)k=i-W;else if(i<N-W&&own[i+W]===id)k=i+W;if(k>=0)r.push(i,k)}return r}
 function soldier(x,y,r,id){const f=P[id-1].flag,w=Math.max(10,r*3.6),h=w*2/3;ctx.imageSmoothingEnabled=true;ctx.drawImage(f,x-w/2,y-h/2,w,h);ctx.strokeStyle=HEX[id-1];ctx.lineWidth=Math.max(1,r*.3);ctx.strokeRect(x-w/2,y-h/2,w,h)}
 function drawOver(){const w=cv.width,h=cv.height,sc=w*vz/W,r=Math.max(2.5,sc*.3);
- ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;drawBuild(w,h,sc);drawBoats(sc);drawNukes(sc);
+ ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;drawBuild(w,h,sc);drawBoats(sc);drawShips(sc);drawTrade(sc);drawNukes(sc);
  for(const p of P)for(const a of p.att){if(!a.bd)continue;const d=a.t?P[a.t-1]:null;
   for(let j=0;j<a.bd.length;j+=2){const i=a.bd[j],k=a.bd[j+1];
    if(d)soldier((i%W+.5-vx)*sc,(((i/W)|0)+.5-vy)*sc,r,d.id);
@@ -238,43 +281,48 @@ function drawOver(){const w=cv.width,h=cv.height,sc=w*vz/W,r=Math.max(2.5,sc*.3)
   if(x<-fw||y<-fw||x>w+fw||y>h+fw)continue;
   ctx.drawImage(p.flag,x-fw/2,y-fh/2,fw,fh);ctx.lineWidth=2;ctx.strokeStyle=HEX[p.id-1];ctx.strokeRect(x-fw/2,y-fh/2,fw,fh);
   const fs=Math.max(11,fw*.24);ctx.font='bold '+fs+'px system-ui,sans-serif';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.fillStyle='#fff';ctx.strokeText(p.name,x,y+fh/2+fs+2);ctx.fillText(p.name,x,y+fh/2+fs+2)}}
-function tp(g,a){g.beginPath();for(let i=0;i<a.length;i+=2){const lo=a[i],x=((lo<-15.5?lo+360:lo)+15.5)/360*W,y=(80-a[i+1])/138*H;i?g.lineTo(x,y):g.moveTo(x,y)}}
+function tp(g,a){g.beginPath();for(let i=0;i<a.length;i+=2){const[x,y]=mpp(a[i],a[i+1]);i?g.lineTo(x,y):g.moveTo(x,y)}}
 function drawMask(sc){mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,mc.width,mc.height);mg.setTransform(sc,0,0,sc,-vx*sc,-vy*sc);mg.fillStyle=mg.strokeStyle='#000';mg.lineJoin=mg.lineCap='round';
  mg.lineWidth=1.6;for(const p of PS){tp(mg,p);mg.closePath();mg.fill();mg.stroke()}}
 function ch(a,n=2){for(;n--;){const r=[],m=a.length;for(let i=0;i<m;i+=2){const j=(i+2)%m;r.push(.75*a[i]+.25*a[j],.75*a[i+1]+.25*a[j+1],.25*a[i]+.75*a[j],.25*a[i+1]+.75*a[j+1])}a=r}return a}
 function worldLand(){
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  g.fillStyle=g.strokeStyle='#000';g.lineJoin=g.lineCap='round';
- const path=a=>{g.beginPath();for(let i=0;i<a.length;i+=2){const lo=a[i],x=((lo<-15.5?lo+360:lo)+15.5)/360*W,y=(80-a[i+1])/138*H;i?g.lineTo(x,y):g.moveTo(x,y)}};
- for(const p of POLY){path(ch(p));g.closePath();g.fill();g.lineWidth=1.6;g.stroke()}
+ const path=a=>{g.beginPath();for(let i=0;i<a.length;i+=2){const[x,y]=mpp(a[i],a[i+1]);i?g.lineTo(x,y):g.moveTo(x,y)}};
+ for(const p of MPOLY()){path(ch(p));g.closePath();g.fill();g.lineWidth=1.6;g.stroke()}
  const d=g.getImageData(0,0,W,H).data;land=new Uint8Array(N);
  for(let i=0;i<N;i++)land[i]=d[i*4+3]>110?1:0}
+function setTimer(){clearInterval(timer);timer=setInterval(step,100/SP)}
 function init(){
- NB=+$('nb').value;vec=$('mode').value==='world';clearInterval(timer);over=false;vz=vzMin;vx=vy=0;$('ov').style.display='none';closeCM();
+ NB=+$('nb').value;MP=MAPS[$('mode').value]||MAPS.world;PS=null;vec=isW();clearInterval(timer);over=false;paused=false;$('pz').textContent='⏸';if(replay)exitReplay();closeProp();closeUr();closeTrade();cont=false;vz=vzMin;vx=vy=0;$('ov').style.display='none';closeCM();
  let bs=0;
- do{if($('mode').value==='world')worldLand();else{const f=nz();land=new Uint8Array(N);
+ do{if(isW())worldLand();else{const f=nz();land=new Uint8Array(N);
   for(let i=0;i<N;i++)land[i]=f(i%W,(i/W)|0)>.42?1:0}
   const comp=CMP=new Int32Array(N).fill(-1),sz=[];let c=0;
   for(let i=0;i<N;i++)if(land[i]&&comp[i]<0){const q=[i];comp[i]=c;let n=0;
    while(q.length){const j=q.pop();n++;for(const k of nbs(j))if(land[k]&&comp[k]<0){comp[k]=c;q.push(k)}}
    sz.push(n);c++}
-  const minC=$('mode').value==='world'?8:20;bs=0;
+  const minC=isW()?8:20;bs=0;
   for(let i=0;i<N;i++)if(land[i]){if(sz[comp[i]]<minC)land[i]=0;else bs++}
- }while(bs<($('mode').value==='world'?2400:7200));
- landCount=bs;own=new Uint8Array(N);SEA=new Uint8Array(N);{const q=[];for(let i=0;i<N;i++){const x=i%W,y=(i/W)|0;if(!land[i]&&(x===0||y===0||x===W-1||y===H-1)){SEA[i]=1;q.push(i)}}while(q.length){const j=q.pop();for(const k of nbs(j))if(!land[k]&&!SEA[k]){SEA[k]=1;q.push(k)}}}B=new Map();LIVE=new Uint8Array(N);roadStart=null;BT=[];NK=[];EX=[];
- P=Array.from({length:NB},(_,k)=>({id:k+1,name:k?'Bot '+k:'You',troops:100,tiles:0,att:[],bot:k>0,gold:250,nc:0,nf:0,fa:0,kills:0,peak:0,al:new Set(),fav:0,cd:-999,acd:0,hu:0,ns:0,nk:0}));P.forEach(p=>{p.fl=p.id===1?{t:cu.t,A:cu.A,B:cu.B,C:cu.C,e:cu.e,K:cu.K,s:cu.s}:rndFl();p.flag=mkFlag(p.fl);p.name=p.id===1?cu.name:rndName()});setCol(1,cu.col);
+ }while(bs<(isW()?1500:7200));
+ landCount=bs;own=new Uint8Array(N);SEA=new Uint8Array(N);{const q=[];for(let i=0;i<N;i++){const x=i%W,y=(i/W)|0;if(!land[i]&&(x===0||y===0||x===W-1||y===H-1)){SEA[i]=1;q.push(i)}}while(q.length){const j=q.pop();for(const k of nbs(j))if(!land[k]&&!SEA[k]){SEA[k]=1;q.push(k)}}}B=new Map();LIVE=new Uint8Array(N);DZ=new Uint8Array(N);SAMCD=new Map();roadStart=null;BT=[];WS=[];TS=[];SN=[];SI=50;LWAR=new Map();EVL=[];NK=[];EX=[];
+ P=Array.from({length:NB},(_,k)=>({id:k+1,name:k?'Bot '+k:'You',troops:100,tiles:0,att:[],bot:k>0,gold:250,nc:0,nf:0,fa:0,kills:0,peak:0,al:new Set(),fav:0,cd:-999,acd:0,hu:0,ns:0,nk:0,nd:0,nm:0,np:0,nkf:0,tr:0}));P.forEach(p=>{p.fl=p.id===1?{t:cu.t,A:cu.A,B:cu.B,C:cu.C,e:cu.e,K:cu.K,s:cu.s}:rndFl();p.flag=mkFlag(p.fl);p.name=p.id===1?cu.name:rndName()});setCol(1,cu.col);
  const L=LL=[];for(let i=0;i<N;i++)if(land[i])L.push(i);
  const sp=[];let minD=Math.round(40/Math.sqrt(NB/8)),tries=0;
- while(sp.length<NB){const i=L[(Math.random()*L.length)|0];tries++;
+ while(sp.length<NB-1){const i=L[(Math.random()*L.length)|0];tries++;
   if(sp.every(j=>Math.hypot((i%W)-(j%W),((i/W)|0)-((j/W)|0))>=minD))sp.push(i);
   if(tries>400){tries=0;minD-=4}}
  sp.forEach((s,k)=>{const sx=s%W,sy=(s/W)|0;
   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=sx+dx,y=sy+dy;
-   if(x>=0&&y>=0&&x<W&&y<H&&land[y*W+x]&&!own[y*W+x]){own[y*W+x]=k+1;P[k].tiles++}}});
- {const s0=sp[0];vx=(s0%W)-W/vz/2;vy=((s0/W)|0)-W/vz/RA/2;clampV()}
- timer=setInterval(step,100);
+   if(x>=0&&y>=0&&x<W&&y<H&&land[y*W+x]&&!own[y*W+x]){own[y*W+x]=k+2;P[k+1].tiles++}}});
+ picking=true;$('pick').style.display='block';clampV();setTimer();dirty=1;
 }
-function startAttack(p,t,pct){const n=p.troops*pct;if(n<5||t===p.id)return;if(t&&p.al.has(t))return;if(p.id===1&&t)P[t-1].hu=tk+900;p.troops-=n;
+/* choose-your-spawn */
+function okSpot(i){const x=i%W,y=(i/W)|0;if(!land[i])return false;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<W&&b<H&&own[b*W+a])return false}return true}
+function pickAt(i){if(!okSpot(i))return toast('Too close to another country. Pick somewhere else');const x=i%W,y=(i/W)|0;
+ for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<W&&b<H&&land[b*W+a]&&!own[b*W+a]){own[b*W+a]=1;P[0].tiles++}}
+ picking=false;T0=tk;snap();$('pick').style.display='none';toast('Go! Tap land to expand');dirty=1}
+function startAttack(p,t,pct){const n=p.troops*pct;if(n<5||t===p.id)return;if(t&&p.al.has(t))return;if(p.id===1&&t)P[t-1].hu=tk+900;if(t)LWAR.set(p.id+'>'+t,tk);p.troops-=n;
  const a=p.att.find(a=>a.t===t);if(a)a.n+=n;else p.att.push({t,n})}
 function doAttack(p,a){
  if(a.t&&p.al.has(a.t)){p.troops+=a.n;a.n=0;return}
@@ -284,21 +332,22 @@ function doAttack(p,a){
  a.bd=sampB(border,p.id,a.n);let k=Math.max(4,Math.ceil(Math.sqrt(p.tiles)*.6));
  const dens=def?def.troops/Math.max(1,def.tiles):0,cost=def?.5+dens*1.2:.5;
  while(k--&&border.length){
-  if(a.n<cost){p.troops+=a.n;a.n=0;return}
-  const i=border.splice((Math.random()*border.length)|0,1)[0];
-  a.n-=cost;own[i]=p.id;p.tiles++;
+  const i=border.splice((Math.random()*border.length)|0,1)[0],cc=def&&DZ[i]===def.id?cost*3:cost;
+  if(a.n<cc){p.troops+=a.n;a.n=0;return}
+  a.n-=cc;own[i]=p.id;p.tiles++;
   if(def){def.tiles--;const kl=Math.min(def.troops,dens*.8);def.troops=Math.max(0,def.troops-dens*.8);p.gold+=.15+kl*.2;
    if(!def.tiles&&!def.dead){def.dead=1;const bonus=Math.round(150+def.peak*.5);p.gold+=bonus;p.kills++;if(p.id===1)toast('You eliminated '+def.name+'! +'+bonus+' gold')}}
  }}
 
-/* ---------- Economy: cities, roads, factories, silos, kill gold ---------- */
-const CITY_C=p=>Math.round(150*Math.pow(1.35,p.nc)),FAC_C=p=>Math.round(100*Math.pow(1.25,p.nf)),ROAD_C=3,SILO_C=p=>Math.round(600*Math.pow(1.5,p.ns));
+/* ---------- Economy: cities, roads, factories, silos, defence, SAM ---------- */
+const CITY_C=p=>Math.round(150*Math.pow(1.35,p.nc)),FAC_C=p=>Math.round(100*Math.pow(1.25,p.nf)),ROAD_C=3,SILO_C=p=>Math.round(600*Math.pow(1.5,p.ns)),DEF_C=p=>Math.round(120*Math.pow(1.3,p.nd)),SAM_C=p=>Math.round(400*Math.pow(1.4,p.nm)),DR=7,SR=16,PORT_C=p=>Math.round(200*Math.pow(1.4,p.np)),SHIP_C=150,DET=18,RNG=3.5;
 const NR=9,NCD=600,NFLY=30; // blast radius (tiles), cooldown (ticks = 60s), flight time (ticks)
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3200)}
-// B: tile -> 1 city, 2 factory, 3 road, 4 silo. Owner is whoever owns the tile, so capturing land captures the buildings.
+function zone(i,o){const cx=i%W,cy=(i/W)|0;for(let dy=-DR;dy<=DR;dy++)for(let dx=-DR;dx<=DR;dx++){const x=cx+dx,y=cy+dy;if(x>=0&&y>=0&&x<W&&y<H&&dx*dx+dy*dy<=DR*DR)DZ[y*W+x]=o}}
+// B: tile -> 1 city, 2 factory, 3 road, 4 silo, 5 defence post, 6 SAM. Owner is whoever owns the tile, so capturing land captures the buildings.
 function recount(){
- for(const p of P){p.nc=p.nf=p.fa=p.ns=0}LIVE.fill(0);const st=[];
- for(const[i,t]of B){const o=own[i];if(!o)continue;if(t===1){P[o-1].nc++;LIVE[i]=1;st.push(i)}else if(t===2)P[o-1].nf++;else if(t===4)P[o-1].ns++}
+ for(const p of P){p.nc=p.nf=p.fa=p.ns=p.nd=p.nm=p.np=0}LIVE.fill(0);DZ.fill(0);const st=[];
+ for(const[i,t]of B){const o=own[i];if(!o)continue;if(t===1){P[o-1].nc++;LIVE[i]=1;st.push(i)}else if(t===2)P[o-1].nf++;else if(t===4)P[o-1].ns++;else if(t===5){P[o-1].nd++;zone(i,o)}else if(t===6)P[o-1].nm++;else if(t===7)P[o-1].np++}
  while(st.length){const j=st.pop();for(const k of nbs(j))if(!LIVE[k]&&B.has(k)&&own[k]===own[j]){LIVE[k]=1;st.push(k)}}
  for(const[i,t]of B)if(t===2&&LIVE[i]&&own[i])P[own[i]-1].fa++}
 function route(pid,s0,goal){
@@ -309,7 +358,7 @@ function route(pid,s0,goal){
  return null}
 function place(p,i,type,auto,req){
  if(!land[i]||own[i]!==p.id)return[false,'Build on your own land'];
- const cur=B.get(i);if(cur===1||cur===2||cur===4)return[false,'There is already a building here'];
+ const cur=B.get(i);if(cur===1||cur===2||cur===4||cur===5||cur===6||cur===7)return[false,'There is already a building here'];
  const cost=type===1?CITY_C(p):FAC_C(p),linked=type===2&&cur===3&&LIVE[i]===1;let mid=[],path=null;
  if(type===2&&auto&&!linked){path=route(p.id,i,j=>B.get(j)===1||(B.get(j)===3&&LIVE[j]===1));if(path)mid=path.slice(1,-1).filter(j=>!B.has(j))}
  if(type===2&&req&&!path&&!linked)return[false,'no route'];
@@ -318,6 +367,9 @@ function place(p,i,type,auto,req){
  if(type===1)return[true,'City founded: +8 troops/sec'];
  if(linked||path)return[true,'Factory built and connected: +6 gold/sec'+(mid.length?' (road: '+mid.length+' tiles)':'')];
  return[true,p.nc?'Factory built, but no road route to a city. Link it with the Road tool':'Factory built. Found a city and connect it by road to start production']}
+function placeX(p,i,type){if(!land[i]||own[i]!==p.id)return[false,'Build on your own land'];const c=B.get(i);if(c===1||c===2||c===4||c===5||c===6||c===7)return[false,'There is already a building here'];
+ if(type===7&&!nbs(i).some(q=>SEA[q]))return[false,'Ports go on the coast, next to open sea'];const k=type===5?DEF_C(p):type===6?SAM_C(p):PORT_C(p);if(p.gold<k)return[false,'Need '+k+' gold'];p.gold-=k;B.set(i,type);recount();
+ return[true,type===5?'Defence post built: enemies pay triple to take land nearby':type===6?'SAM site built: it shoots down nukes flying nearby':'Port built: +1.5 gold/s. Now use the Ship tool on open sea to deploy warships']}
 function roadTo(p,a,b){
  const path=route(p.id,a,j=>j===b);if(!path)return[false,'No route: roads only run across your own land'];
  const mid=path.filter(j=>!B.has(j));if(!mid.length)return[false,'Those tiles are already linked'];
@@ -325,6 +377,8 @@ function roadTo(p,a,b){
  p.gold-=c;for(const j of mid)B.set(j,3);recount();return[true,'Road built ('+mid.length+' tiles, '+c+' gold)']}
 function buildClick(i){if(over)return;const p=P[0];
  if(tool==='nuke'){const[ok,m]=launchNuke(p,i);toast(m);dirty=1;return}
+ if(tool==='def'||tool==='sam'||tool==='port'){const[ok,m]=placeX(p,i,tool==='def'?5:tool==='sam'?6:7);toast(m);dirty=1;return}
+ if(tool==='ship'){const[ok,m]=deployShip(p,i);toast(m);dirty=1;return}
  if(tool==='silo'){const[ok,m]=placeSilo(p,i);toast(m);dirty=1;return}
  if(tool==='road'){
   if(!land[i]||own[i]!==1)return toast('Roads can only be built on your own land');
@@ -333,45 +387,55 @@ function buildClick(i){if(over)return;const p=P[0];
   const[ok,m]=roadTo(p,roadStart,i);toast(m);if(ok)roadStart=null;dirty=1;return}
  const[ok,m]=place(p,i,tool==='city'?1:2,$('auto').checked,false);toast(m);dirty=1}
 function botBuild(){
- const g=+$('df').value,pick=new Int32Array(NB).fill(-1),cnt=new Int32Array(NB),cl=P.map(()=>[]);
+ const g=+$('df').value,pick=new Int32Array(P.length).fill(-1),cnt=new Int32Array(P.length),cl=P.map(()=>[]);
  for(let i=0;i<N;i++){const o=own[i];if(o){cnt[o-1]++;if(Math.random()*cnt[o-1]<1)pick[o-1]=i}}
  for(const[i,t]of B)if(t===1&&own[i])cl[own[i]-1].push(i);
  for(const p of P){if(!p.bot||!p.tiles||Math.random()<[.85,.6,.3][g])continue;
   if(g>0&&p.nc&&!p.ns&&p.gold>SILO_C(p)+300&&Math.random()<.4){const i=pick[p.id-1];if(i>=0&&placeSilo(p,i)[0])continue}
+  if(g>0&&p.nc&&p.nd<2&&p.gold>DEF_C(p)+200&&Math.random()<.3){const i=pick[p.id-1];if(i>=0&&placeX(p,i,5)[0])continue}
+  if(g>0&&p.nc&&!p.nm&&p.gold>SAM_C(p)+300&&Math.random()<.2){const i=pick[p.id-1];if(i>=0&&placeX(p,i,6)[0])continue}
+  if(g>0&&p.nc&&!p.np&&p.gold>PORT_C(p)+150&&Math.random()<.3){for(let n=0;n<40;n++){const i=LL[Math.random()*LL.length|0];if(own[i]===p.id&&nbs(i).some(q=>SEA[q])&&placeX(p,i,7)[0])break}continue}
+  if(g>0&&p.np&&p.gold>SHIP_C+120&&Math.random()<.3){for(const[i,t]of B)if(t===7&&own[i]===p.id){const x=i%W+((Math.random()*17)|0)-8,y=((i/W)|0)+((Math.random()*17)|0)-8;if(x>=0&&y>=0&&x<W&&y<H&&SEA[y*W+x]&&deployShip(p,y*W+x)[0])break}continue}
   if(!p.nc||p.nf>=p.nc*1.5){const i=pick[p.id-1];if(i>=0&&p.gold>=CITY_C(p))place(p,i,1,false,false)}
   else{const cs=cl[p.id-1];if(!cs.length)continue;
    for(let k=0;k<4;k++){const c=cs[Math.random()*cs.length|0],x=c%W+((Math.random()*13)|0)-6,y=((c/W)|0)+((Math.random()*13)|0)-6;if(x<0||y<0||x>=W||y>=H)continue;if(place(p,y*W+x,2,true,true)[0])break}}}}
 function drawBuild(w,h,sc){
  if(!B.size&&roadStart==null)return;
- const vw=W/vz,vh=H/vz,rw=Math.max(2.5,sc*.5),pl=new Path2D(),pd=new Path2D(),ctr=i=>[(i%W+.5-vx)*sc,(((i/W)|0)+.5-vy)*sc],vis=i=>{const x=i%W,y=(i/W)|0;return x>=vx-1&&x<=vx+vw+1&&y>=vy-1&&y<=vy+vh+1};
- for(const[i,t]of B){if(!vis(i))continue;const x=i%W,[cx,cy]=ctr(i),a=LIVE[i]?pl:pd;a.moveTo(cx,cy);a.lineTo(cx,cy);
-  for(const k of[i+1,i+W]){if(!B.has(k)||own[k]!==own[i]||(k===i+1&&x===W-1))continue;const[kx,ky]=ctr(k),q=LIVE[i]&&LIVE[k]?pl:pd;q.moveTo(cx,cy);q.lineTo(kx,ky)}}
+ const vw=W/vz,vh=vw/RA,rw=Math.max(2.5,sc*.5),pl=new Path2D(),pd=new Path2D(),ctr=i=>[(i%W+.5-vx)*sc,(((i/W)|0)+.5-vy)*sc],vis=i=>{const x=i%W,y=(i/W)|0;return x>=vx-1&&x<=vx+vw+1&&y>=vy-1&&y<=vy+vh+1};
+ for(const[i,t]of B){if(!vis(i)||t>=5)continue;const x=i%W,[cx,cy]=ctr(i),a=LIVE[i]?pl:pd;a.moveTo(cx,cy);a.lineTo(cx,cy);
+  for(const k of[i+1,i+W]){if(!B.has(k)||B.get(k)>=5||own[k]!==own[i]||(k===i+1&&x===W-1))continue;const[kx,ky]=ctr(k),q=LIVE[i]&&LIVE[k]?pl:pd;q.moveTo(cx,cy);q.lineTo(kx,ky)}}
  ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle='#33302a';ctx.lineWidth=rw+3;ctx.stroke(pd);ctx.stroke(pl);
  ctx.strokeStyle='#8a8578';ctx.lineWidth=rw;ctx.stroke(pd);ctx.strokeStyle='#f1e2a6';ctx.stroke(pl);
  const s=Math.max(15,sc*1.3);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=(s*.75)+'px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif';
  for(const[i,t]of B){if(t===3||!own[i]||!vis(i))continue;const[cx,cy]=ctr(i);
-  ctx.globalAlpha=t===2&&!LIVE[i]?.5:1;ctx.beginPath();ctx.arc(cx,cy,s*.62,0,7);ctx.fillStyle=HEX[own[i]-1];ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=t===1?'#fff':t===4?'#f87171':'#fde047';ctx.stroke();ctx.fillStyle='#fff';ctx.fillText(t===1?'🏙️':t===4?'☢️':'🏭',cx,cy+1)}
+  ctx.globalAlpha=t===2&&!LIVE[i]?.5:1;ctx.beginPath();ctx.arc(cx,cy,s*.62,0,7);ctx.fillStyle=HEX[own[i]-1];ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=t===1?'#fff':t===4?'#f87171':t===5?'#60a5fa':t===6?'#a78bfa':t===7?'#38bdf8':'#fde047';ctx.stroke();ctx.fillStyle='#fff';ctx.fillText(t===1?'🏙️':t===4?'☢️':t===5?'🛡️':t===6?'📡':t===7?'⚓':'🏭',cx,cy+1)}
  ctx.globalAlpha=1;ctx.textBaseline='alphabetic';
  if(roadStart!=null&&vis(roadStart)){const[cx,cy]=ctr(roadStart);ctx.beginPath();ctx.arc(cx,cy,Math.max(8,sc*.8),0,7);ctx.lineWidth=3;ctx.strokeStyle='#fde047';ctx.stroke()}}
 function setTool(t){tool=t;roadStart=null;document.querySelectorAll('.tools .tb').forEach(b=>b.classList.toggle('on',b.dataset.t===t));cv.style.cursor=t==='atk'?'crosshair':'cell';
- $('bh').textContent={atk:(matchMedia('(pointer:coarse)').matches?'Tap land to attack. Hold a country for diplomacy.':'Click land to attack. Right-click a country for diplomacy.'),city:'Click your land to found a city: +8 troops/sec each and a higher troop cap. Each new city costs more.',fac:'Click your land to build a factory: +6 gold/sec, but only while a road links it to one of your cities.',silo:'Click your land to build a nuclear silo. You need at least one to launch nukes.',nuke:'Click enemy land to launch a nuke (one every 60 seconds). Destroys land, buildings and troops in the blast.',road:'Click a start tile, then an end tile on your land. A road is laid between them (3 gold/tile). If an enemy captures a road tile, the link is cut.'}[t];dirty=1}
+ $('bh').textContent={atk:(matchMedia('(pointer:coarse)').matches?'Tap land to attack. Hold a country for diplomacy.':'Click land to attack. Right-click a country for diplomacy.'),city:'Click your land to found a city: +8 troops/sec each and a higher troop cap. Each new city costs more.',fac:'Click your land to build a factory: +6 gold/sec, but only while a road links it to one of your cities.',def:'Click your land to build a defence post: enemies pay triple to capture land within a short radius.',sam:'Click your land to build a SAM site: it shoots down enemy nukes flying nearby, then reloads for 30s.',port:'Click coastal land (next to open sea) to build a port: +1.5 gold/s and lets you deploy warships.',ship:'Tap open sea near one of your ports to deploy a warship (150 gold, max 5). It guards that spot and sinks enemy boats and ships within range.',silo:'Click your land to build a nuclear silo. You need at least one to launch nukes.',nuke:'Click enemy land to launch a nuke (one every 60 seconds). Destroys land, buildings and troops in the blast.',road:'Click a start tile, then an end tile on your land. A road is laid between them (3 gold/tile). If an enemy captures a road tile, the link is cut.'}[t];clampV()}
 
 /* ---------- Nukes: build a silo, launch once a minute ---------- */
-function placeSilo(p,i){if(!land[i]||own[i]!==p.id)return[false,'Build on your own land'];const c=B.get(i);if(c===1||c===2||c===4)return[false,'There is already a building here'];
+function placeSilo(p,i){if(!land[i]||own[i]!==p.id)return[false,'Build on your own land'];const c=B.get(i);if(c===1||c===2||c===4||c===5||c===6||c===7)return[false,'There is already a building here'];
  const k=SILO_C(p);if(p.gold<k)return[false,'Need '+k+' gold'];p.gold-=k;B.set(i,4);recount();return[true,'Silo built. Switch to the Nuke tool to launch']}
 function launchNuke(p,T){if(!p.ns)return[false,'Build a silo first'];if(tk<p.nk)return[false,'Silo reloading: '+Math.ceil((p.nk-tk)/10)+'s'];
  const o=own[T];if(o===p.id)return[false,'That is your own land'];if(o&&p.al.has(o))return[false,'They are your ally'];
  let s=-1;for(const[i,t]of B)if(t===4&&own[i]===p.id){s=i;break}if(s<0)return[false,'No silo'];
- p.nk=tk+NCD;NK.push({o:p.id,sx:s%W+.5,sy:((s/W)|0)+.5,tx:T%W+.5,ty:((T/W)|0)+.5,k:0});
+ p.nk=tk+NCD;p.nkf++;EVL.push({t:tk,k:'n',o:p.id,sx:s%W+.5,sy:((s/W)|0)+.5,tx:T%W+.5,ty:((T/W)|0)+.5});if(o)LWAR.set(p.id+'>'+o,tk);NK.push({o:p.id,sx:s%W+.5,sy:((s/W)|0)+.5,tx:T%W+.5,ty:((T/W)|0)+.5,k:0});
  if(p.id===1&&o)P[o-1].hu=tk+900;if(p.id!==1&&o===1)toast('⚠ Incoming nuke!');return[true,'Nuke launched!']}
-function moveNukes(){for(const n of NK){if(++n.k>=NFLY){boom(n);n.done=1}}NK=NK.filter(n=>!n.done);EX=EX.filter(e=>tk-e.t<14)}
+function samHit(n){if(n.k<4)return false;const f=n.k/NFLY,x=n.sx+(n.tx-n.sx)*f,y=n.sy+(n.ty-n.sy)*f;
+ for(const[i,t]of B){if(t!==6)continue;const o=own[i];if(!o||o===n.o||P[n.o-1].al.has(o)||tk<(SAMCD.get(i)||0))continue;
+  const dx=i%W+.5-x,dy=((i/W)|0)+.5-y;if(dx*dx+dy*dy>SR*SR)continue;
+  SAMCD.set(i,tk+300);EX.push({x,y,t:tk,r:3,c:'#93c5fd'});
+  if(o===1)toast('📡 Your SAM shot down a nuke!');else if(n.o===1)toast('Your nuke was shot down');return true}
+ return false}
+function moveNukes(){for(const n of NK){n.k++;if(samHit(n)){n.done=1;continue}if(n.k>=NFLY){boom(n);n.done=1}}NK=NK.filter(n=>!n.done);EX=EX.filter(e=>tk-e.t<14)}
 function boom(n){const lost=new Map(),cx=Math.floor(n.tx),cy=Math.floor(n.ty);
  for(let dy=-NR;dy<=NR;dy++)for(let dx=-NR;dx<=NR;dx++){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=W||y>=H||dx*dx+dy*dy>NR*NR)continue;const i=y*W+x;if(!land[i])continue;B.delete(i);const q=own[i];if(q){lost.set(q,(lost.get(q)||0)+1);own[i]=0;P[q-1].tiles--}}
  for(const[q,c]of lost){const d=P[q-1];d.troops*=1-Math.min(.75,c/(d.tiles+c)*2);if(q===1)toast('☢ Your land was nuked! -'+c+' tiles');
   if(!d.tiles&&!d.dead){d.dead=1;const a=P[n.o-1];if(q!==a.id){a.kills++;a.gold+=Math.round(150+d.peak*.5)}}}
  EX.push({x:n.tx,y:n.ty,t:tk});recount();if(n.o===1&&!lost.size)toast('The nuke hit empty ground')}
 function drawNukes(sc){const X=v=>(v-vx)*sc,Y=v=>(v-vy)*sc;
- for(const e of EX){const f=(tk-e.t)/14;ctx.save();ctx.globalAlpha=Math.max(0,1-f);ctx.beginPath();ctx.arc(X(e.x),Y(e.y),NR*sc*Math.min(1,f*3),0,7);ctx.fillStyle='#fb923c';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#fef08a';ctx.stroke();ctx.restore()}
+ for(const e of EX){const f=(tk-e.t)/14;ctx.save();ctx.globalAlpha=Math.max(0,1-f);ctx.beginPath();ctx.arc(X(e.x),Y(e.y),(e.r||NR)*sc*Math.min(1,f*3),0,7);ctx.fillStyle=e.c||'#fb923c';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#fef08a';ctx.stroke();ctx.restore()}
  for(const n of NK){const f=n.k/NFLY,d=Math.hypot(n.tx-n.sx,n.ty-n.sy),x=X(n.sx+(n.tx-n.sx)*f),y=Y(n.sy+(n.ty-n.sy)*f-Math.sin(Math.PI*f)*d*.2),s=Math.max(16,sc*1.4);
   ctx.save();ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.strokeStyle='#ef4444';ctx.beginPath();ctx.arc(X(n.tx),Y(n.ty),NR*sc,0,7);ctx.stroke();ctx.restore();
   ctx.beginPath();ctx.arc(x,y,s*.6,0,7);ctx.fillStyle='#dc2626';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
@@ -411,7 +475,7 @@ function sendBoat(p,T,pct){
  if(L<0)return[false,'No coast to land on there'];
  const path=seaRoute(p,L);if(path===-1)return[false,'You need to own land on the coast to launch a boat'];if(!path)return[false,'No sea route to that coast'];
  if(path.length>260)return[false,'Too far for your boats'];
- p.troops-=n;const u=path[0];BT.push({o:p.id,n,path,k:0,L,x:u%W+.5,y:((u/W)|0)+.5});
+ p.troops-=n;const u=path[0];EVL.push({t:tk,k:'b',o:p.id,sx:u%W+.5,sy:((u/W)|0)+.5,tx:L%W+.5,ty:((L/W)|0)+.5});if(tg)LWAR.set(p.id+'>'+tg,tk);BT.push({o:p.id,n,path,k:0,L,x:u%W+.5,y:((u/W)|0)+.5});
  return[true,'Boat launched with '+Math.floor(n)+' troops']}
 function landBoat(b){
  const p=P[b.o-1];let n=b.n;const tg=own[b.L];
@@ -429,6 +493,38 @@ function moveBoats(){
   const a=Math.floor(b.k),f=b.k-a,u=b.path[a],v=b.path[a+1],ux=u%W,uy=(u/W)|0;
   b.x=ux+((v%W)-ux)*f+.5;b.y=uy+(((v/W)|0)-uy)*f+.5}
  BT=BT.filter(b=>!b.done)}
+/* ---------- Warships: deploy from a port, guard a spot, sink enemy boats and ships ---------- */
+function seaPath(s,g){const prev=new Map([[s,-1]]),q=[s];let h=0;
+ while(h<q.length&&h<9000){const j=q[h++];if(j===g){const r=[];for(let k=j;k!==-1;k=prev.get(k))r.push(k);return r.reverse()}
+  const x=j%W,y=(j/W)|0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const k=ny*W+nx;if(!SEA[k]||prev.has(k))continue;if(dx&&dy&&(land[y*W+nx]||land[ny*W+x]))continue;prev.set(k,j);q.push(k)}}
+ return null}
+function deployShip(p,T){if(!SEA[T])return[false,'Deploy ships on open sea'];if(!p.np)return[false,'Build a port on the coast first'];
+ if(WS.filter(s=>s.o===p.id).length>=(p.bot?1+(+$('df').value):5))return[false,'Fleet limit reached'];if(p.gold<SHIP_C)return[false,'Need '+SHIP_C+' gold'];
+ let best=-1,bd=1e9;const tx=T%W,ty=(T/W)|0;for(const[i,t]of B)if(t===7&&own[i]===p.id)for(const k of nbs(i))if(SEA[k]){const d=(k%W-tx)**2+((k/W|0)-ty)**2;if(d<bd){bd=d;best=k}}
+ if(best<0)return[false,'Your port has no sea access'];if(bd>3600)return[false,'Too far from your ports (max 60 tiles)'];
+ if(!seaPath(best,T))return[false,'No sea route there'];
+ p.gold-=SHIP_C;WS.push({o:p.id,x:best%W+.5,y:((best/W)|0)+.5,g:T,hp:3,cd:0,path:undefined,k:0});return[true,'Warship deployed. It guards this spot and sinks enemy boats nearby']}
+function moveShips(){
+ WS=WS.filter(s=>s.hp>0&&P[s.o-1].tiles>0);
+ WS.forEach((s,n)=>{const p=P[s.o-1],cur=Math.floor(s.y)*W+Math.floor(s.x),hs=o=>o!==s.o&&!p.al.has(o);let tg=null,bd=DET*DET;
+  for(const b of BT)if(!b.done&&hs(b.o)){const d=(b.x-s.x)**2+(b.y-s.y)**2;if(d<bd){bd=d;tg={x:b.x,y:b.y,b}}}
+  for(const t of WS)if(t.hp>0&&hs(t.o)){const d=(t.x-s.x)**2+(t.y-s.y)**2;if(d<bd){bd=d;tg={x:t.x,y:t.y,sh:t}}}
+  s.cd--;
+  if(tg&&bd<=RNG*RNG){if(s.cd<=0){s.cd=8;
+    if(tg.b){tg.b.done=1;EX.push({x:tg.x,y:tg.y,t:tk,r:2,c:'#93c5fd'});if(s.o===1)toast('⚓ Your warship sank an enemy boat!');else if(tg.b.o===1)toast('Your boat was sunk by an enemy warship')}
+    else{tg.sh.hp--;EX.push({x:tg.x,y:tg.y,t:tk,r:1.5,c:'#fca5a5'});if(tg.sh.hp<=0){if(s.o===1)toast('Enemy warship sunk');else if(tg.sh.o===1)toast('Your warship was sunk')}}}
+   return}
+  const dest=tg?Math.floor(tg.y)*W+Math.floor(tg.x):s.g;
+  if(s.path===undefined||(tk+n)%6===0){s.path=dest!==cur?seaPath(cur,dest):null;s.k=0}
+  if(s.path&&s.path.length>1){s.k=Math.min(s.k+.7,s.path.length-1);const a=Math.min(Math.floor(s.k),s.path.length-2),f=s.k-a,u=s.path[a],v=s.path[a+1],ux=u%W,uy=(u/W)|0;
+   s.x=ux+((v%W)-ux)*f+.5;s.y=uy+(((v/W)|0)-uy)*f+.5}});
+ BT=BT.filter(b=>!b.done)}
+function drawShips(sc){for(const s of WS){const x=(s.x-vx)*sc,y=(s.y-vy)*sc;if(x<-60||y<-60||x>cv.width+60||y>cv.height+60)continue;
+ if(s.o===1){ctx.save();ctx.setLineDash([5,7]);ctx.lineWidth=2;ctx.strokeStyle=HEX[0];ctx.globalAlpha=.55;ctx.beginPath();ctx.arc((s.g%W+.5-vx)*sc,(((s.g/W)|0)+.5-vy)*sc,DET*sc,0,7);ctx.stroke();ctx.restore()}
+ const r=Math.max(16,sc*1.5);ctx.beginPath();ctx.arc(x,y,r*.62,0,7);ctx.fillStyle=HEX[s.o-1];ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fde047';ctx.stroke();
+ ctx.font=(r*.75)+'px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText('🚢',x,y+1);ctx.textBaseline='alphabetic';
+ ctx.fillStyle='#ef4444';ctx.fillRect(x-r*.5,y-r*.9,r*(s.hp/3),3)}}
 function drawBoats(sc){
  for(const b of BT){const x=(b.x-vx)*sc,y=(b.y-vy)*sc;if(x<-40||y<-40||x>cv.width+40||y>cv.height+40)continue;
   if(b.o===1){ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle=HEX[0];ctx.lineWidth=2;ctx.globalAlpha=.7;ctx.beginPath();ctx.moveTo(x,y);
@@ -444,7 +540,7 @@ function closeCM(){$('cm').style.display='none'}
 function link(a,b,on){
  if(on){a.al.add(b.id);b.al.add(a.id);for(const[x,y]of[[a,b],[b,a]]){for(const t of x.att)if(t.t===y.id){x.troops+=t.n;t.n=0}x.att=x.att.filter(t=>t.n>.01)}}
  else{a.al.delete(b.id);b.al.delete(a.id)}}
-function openCM(e){if(over)return;const r=cv.getBoundingClientRect(),x=Math.floor(vx+(e.clientX-r.left)/r.width*W/vz),y=Math.floor(vy+(e.clientY-r.top)/r.height*W/vz/RA),i=y*W+x;
+function openCM(e){if(over||picking||replay)return;const r=cv.getBoundingClientRect(),x=Math.floor(vx+(e.clientX-r.left)/r.width*W/vz),y=Math.floor(vy+(e.clientY-r.top)/r.height*W/vz/RA),i=y*W+x;
  if(x<0||y<0||x>=W||y>=H||!land[i]||own[i]===1)return closeCM();
  cmT=own[i];cmI=i;drawCM(e.clientX,e.clientY)}
 function drawCM(cx,cy){cmX=cx;cmY=cy;const m=$('cm'),o=cmT?P[cmT-1]:null,al=o&&P[0].al.has(o.id);let h='';
@@ -482,27 +578,90 @@ function dipl(act){if(over)return;const me=P[0],t=cmT,o=t?P[t-1]:null,g=+$('df')
   const n=Math.min(Math.floor(o.tiles*Math.min(pc,.35)),o.tiles-1);if(n<3)return toast(o.name+" can't spare any land");
   const st=own[cmI]===t?cmI:nearestOwn(t,cmI);if(st<0)return;const tl=blob(t,st,n);moveLand(o,me,tl);o.fav=Math.max(0,o.fav-tl.length/30);return toast(o.name+' gave you '+tl.length+' tiles')}
  if(act==='ally'){if(tk<o.acd)return toast(o.name+' wants time to think. Try again later');o.acd=tk+600;
-  const hostile=o.att.some(a=>a.t===1)||tk<o.hu,ch=hostile?0:Math.min(.95,[.8,.55,.35][g]+o.fav/10);
-  if(Math.random()<ch){link(me,o,true);return toast(o.name+' accepted your alliance!')}return toast(o.name+' refused'+(hostile?' (you attacked them recently)':''))}
- if(act==='brk'){link(me,o,false);o.fav=Math.max(0,o.fav-3);toast('You ended your alliance with '+o.name)}}
+  const hostile=o.att.some(a=>a.t===1)||tk<o.hu,ch=hostile?0:Math.min(.95,[.8,.55,.35][g]+o.fav/10)*(tk<me.tr?.4:1);
+  if(Math.random()<ch){link(me,o,true);return toast(o.name+' accepted your alliance!')}return toast(o.name+' refused'+(hostile?' (you attacked them recently)':tk<me.tr?' (they remember your betrayal)':''))}
+ if(act==='brk'){link(me,o,false);for(const q of P)q.fav=Math.max(0,q.fav-(q===o?3:2));me.tr=tk+3000;toast('You ended your alliance with '+o.name+'. Everyone trusts you less')}}
 
-let tk=0,BB=[],NK=[],EX=[];
+let tk=0,BB=[],NK=[],EX=[],WS=[],cont=false,ur=null,TS=[],TN=0,replay=false,ownReal=null,rpT=0,rpPlay=false,rpSp=1,RS=null,SN=[],SI=50,LWAR=new Map(),EVL=[],lastF=0,picking=false,paused=false,SP=1,T0=0,prop=null,propT=0;
 function step(){
- if(over)return;tk++;dirty=1;
+ if(over||picking||paused||replay)return;tk++;dirty=1;
  BB=P.map(()=>[W,H,-1,-1,0,0,0]);for(let i=0;i<N;i++){const o=own[i];if(o){const b=BB[o-1],x=i%W,y=(i/W)|0;if(x<b[0])b[0]=x;if(x>b[2])b[2]=x;if(y<b[1])b[1]=y;if(y>b[3])b[3]=y;b[4]+=x;b[5]+=y;b[6]++}}
  P.forEach((p,k)=>{const b=BB[k];p.cx=b[6]?b[4]/b[6]:0;p.cy=b[6]?b[5]/b[6]:0;p.n=b[6]});
  for(const p of P){
   if(!p.tiles){p.att=[];p.troops=0;continue}
-  p.peak=Math.max(p.peak,p.tiles);const cap=500+p.tiles*7.5+p.nc*150;p.troops+=(.5+p.tiles*.0075+p.nc*.8)*Math.max(0,1-p.troops/cap)*(p.bot?[.55,.75,1][+$('df').value]:1);p.gold+=(1+p.fa*6)/10*(p.bot?[.5,.75,1][+$('df').value]:1);
+  p.peak=Math.max(p.peak,p.tiles);const cap=500+p.tiles*7.5+p.nc*150;p.troops+=(.5+p.tiles*.0075+p.nc*.8)*Math.max(0,1-p.troops/cap)*(p.bot?[.55,.75,1][+$('df').value]:1);p.gold+=(1+p.fa*6+p.np*1.5)/10*(p.bot?[.5,.75,1][+$('df').value]:1);
   for(const a of p.att)doAttack(p,a);
   p.att=p.att.filter(a=>a.n>.01);
  }
- moveBoats();moveNukes();if(tk%10===0)recount();if(tk%5===0)bots();if(tk%30===0)botBuild();
+ moveBoats();moveShips();moveTrade();moveNukes();if(tk%10===0)recount();if(tk%5===0)bots();if(tk%30===0)botBuild();if(tk%100===0)botDiplo();if(tk%SI===0)snap();if(tk%50===0){civil();tradeSpawn()}
  const me=P[0];
  if(!me.tiles)return end('You were eliminated');
- const w=P.find(p=>p.tiles>=landCount*.6);
+ const w=cont?null:P.find(p=>p.tiles>=landCount*.6);
  if(w)end(w.id===1?'Victory — you control the map!':w.name+' conquered the map');
 }
+/* civil war: a bot that grows too big can lose a distant chunk of land to a rebel country that immediately fights it */
+/* ---------- Trade ships: merchants sail to your coast and offer swaps of gold, troops and land ---------- */
+function coastTile(){const c=[];for(let i=0;i<N;i++)if(own[i]===1&&nbs(i).some(k=>SEA[k]))c.push(i);return c.length?c[Math.random()*c.length|0]:-1}
+function neutralBlob(n,d){const sd=[];for(let i=0;i<N;i++)if(land[i]&&!own[i]&&adj(i,1))sd.push(i);const dx=d%W,dy=(d/W)|0;sd.sort((a,b)=>((a%W-dx)**2+((a/W|0)-dy)**2)-((b%W-dx)**2+((b/W|0)-dy)**2));
+ const seen=new Set(sd),q=sd.slice(0,400),r=[];let h=0;while(h<q.length&&r.length<n){const j=q[h++];r.push(j);for(const k of nbs(j))if(land[k]&&!own[k]&&!seen.has(k)){seen.add(k);q.push(k)}}return r}
+function mkOffer(d){const m=P[0],a=[],n=Math.max(10,Math.round(m.tiles*.03)),ga=Math.max(100,Math.round(m.gold*.25/10)*10),ta=Math.max(50,Math.round(m.troops*.3/10)*10);
+ if(m.gold>=ga)a.push({k:'gt',a:ga,b:Math.round(ga*2.5)});
+ if(m.troops>=ta)a.push({k:'tg',a:ta,b:Math.round(ta*.8)});
+ if(m.tiles>n+20){a.push({k:'lg',a:n,b:n*12});a.push({k:'lt',a:n,b:n*15})}
+ if(m.gold>=n*18&&neutralBlob(n,d).length>=n)a.push({k:'gl',a:n*18,b:n});
+ return a.length?a[Math.random()*a.length|0]:null}
+function offerText(o){return{gt:`The merchant sells you ${o.b} troops for ${o.a} gold`,tg:`The merchant buys ${o.a} of your troops for ${o.b} gold`,lg:`The merchant buys ${o.a} tiles of your coast for ${o.b} gold`,lt:`The merchant pays ${o.b} troops for ${o.a} tiles of your coast`,gl:`The merchant sells you ${o.b} tiles of free land for ${o.a} gold`}[o.k]}
+function tradeSpawn(){if(picking||TS.length||tk<TN||!P[0].tiles)return;const m=P[0];if(Math.random()>.04+.04*Math.min(3,m.np))return;
+ const d=coastTile();if(d<0)return;const ds=nbs(d).find(k=>SEA[k]),o=mkOffer(d);if(!o||ds==null)return;const dx=ds%W,dy=(ds/W)|0;
+ for(let n=0;n<25;n++){const s=(Math.random()*N)|0;if(!SEA[s])continue;const dist=Math.hypot(s%W-dx,((s/W)|0)-dy);if(dist<25||dist>80)continue;const p=seaPath(s,ds);
+  if(p&&p.length>1){TS.push({x:s%W+.5,y:((s/W)|0)+.5,path:p,k:0,st:'in',dock:d,o,w:0});TN=tk+1200;toast('⚓ A merchant ship is sailing to your coast');return}}}
+function showTrade(s){const e=$('trade');e.innerHTML='⛴️ <b>Merchant ship</b><br>'+offerText(s.o)+'<br><button id="ta" class="cb">Accept</button><button id="tdn" class="cb" style="background:#6b7280">Decline</button>';e.style.display='block';$('ta').onclick=acceptTrade;$('tdn').onclick=()=>leaveTrade(s)}
+function closeTrade(){$('trade').style.display='none'}
+function leaveTrade(s){closeTrade();s.st='out';s.path=s.path.slice().reverse();s.k=0}
+function acceptTrade(){const s=TS.find(s=>s.st==='wait');if(!s)return;const o=s.o,m=P[0];let ok=true;
+ if(o.k==='gt'){if(m.gold<o.a)ok=false;else{m.gold-=o.a;m.troops+=o.b}}
+ else if(o.k==='tg'){if(m.troops<o.a)ok=false;else{m.troops-=o.a;m.gold+=o.b}}
+ else if(o.k==='lg'||o.k==='lt'){if(m.tiles<=o.a+20||own[s.dock]!==1)ok=false;else{const tl=blob(1,s.dock,o.a),pay=Math.round(o.b*tl.length/o.a);for(const i of tl){own[i]=0;B.delete(i)}m.tiles-=tl.length;if(o.k==='lg')m.gold+=pay;else m.troops+=pay;recount()}}
+ else if(o.k==='gl'){const tl=neutralBlob(o.b,s.dock);if(m.gold<o.a||tl.length<o.b*.6)ok=false;else{m.gold-=o.a;for(const i of tl){own[i]=1;m.tiles++}recount()}}
+ if(!ok)return toast('You can no longer make this deal');toast('Deal done!');leaveTrade(s);dirty=1}
+function moveTrade(){for(const s of TS){
+  if(s.st==='wait'){if(--s.w<=0)leaveTrade(s);continue}
+  s.k=Math.min(s.k+.6,s.path.length-1);const a=Math.min(Math.floor(s.k),s.path.length-2),f=s.k-a,u=s.path[a],v=s.path[a+1],ux=u%W,uy=(u/W)|0;
+  s.x=ux+((v%W)-ux)*f+.5;s.y=uy+(((v/W)|0)-uy)*f+.5;
+  if(s.k>=s.path.length-1){if(s.st==='in'){s.st='wait';s.w=300;showTrade(s)}else s.done=1}}
+ TS=TS.filter(s=>!s.done)}
+function drawTrade(sc){for(const s of TS){const x=(s.x-vx)*sc,y=(s.y-vy)*sc,r=Math.max(16,sc*1.5);ctx.beginPath();ctx.arc(x,y,r*.62,0,7);ctx.fillStyle='#b45309';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fde047';ctx.stroke();
+ ctx.font=(r*.75)+'px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText('⛴️',x,y+1);ctx.textBaseline='alphabetic'}}
+function showUr(){const e=$('unrest');e.innerHTML='⚠ <b>Unrest!</b> Rebels will rise in 15s<br><button id="uq" class="cb">Pay '+ur.c+' gold to quell</button><button id="ud" class="cb" style="background:#6b7280">Let it happen</button>';e.style.display='block';$('uq').onclick=quell;$('ud').onclick=()=>{e.style.display='none'}}
+function closeUr(){ur=null;$('unrest').style.display='none'}
+function quell(){if(!ur)return;const m=P[0];if(m.gold<ur.c)return toast('Need '+ur.c+' gold');m.gold-=ur.c;m.sp=tk+6000;closeUr();toast('Unrest crushed. Your empire is stable for now')}
+function civil(){if(ur&&P[0].tiles<=landCount*.3)closeUr();
+ for(const p of[...P]){const pl=p.id===1;if(!pl&&!p.bot)continue;if(p.tiles<=landCount*(pl?.3:.16)||tk<(p.sp||0))continue;
+  const sh=p.tiles/landCount;
+  if(pl){if(ur){if(tk>=ur.at){closeUr();if(!split(p))p.sp=tk+600}}else if(Math.random()<.02+(sh-.3)*.5){ur={at:tk+150,c:Math.round(p.tiles*1.5)};showUr();toast('⚠ Your empire is restless')}continue}
+  if(Math.random()>.03+(sh-.16)*.6)continue;split(p)}}
+function split(p){
+  const mine=[];for(let i=0;i<N;i++)if(own[i]===p.id)mine.push(i);
+  let st=-1,bd=-1;for(let n=0;n<150;n++){const i=mine[Math.random()*mine.length|0],d=(i%W-p.cx)**2+((i/W|0)-p.cy)**2;if(d>bd){bd=d;st=i}}
+  const tl=blob(p.id,st,Math.floor(p.tiles*(.28+Math.random()*.1)));if(tl.length<20)return false;
+  let q=P.find(x=>x.id!==1&&!x.tiles);if(!q){if(P.length>=40)return false;q={id:P.length+1};P.push(q)}
+  for(const x of P){x.al.delete(q.id);for(const a of x.att)if(a.t===q.id){x.troops+=a.n;a.n=0}x.att=x.att.filter(a=>a.n>.01)}
+  Object.assign(q,{name:rndName(),troops:0,tiles:0,att:[],bot:true,gold:0,nc:0,nf:0,fa:0,kills:0,peak:0,al:new Set(),fav:0,cd:-999,acd:0,hu:0,ns:0,nk:0,nd:0,nm:0,np:0,nkf:0,tr:0,dead:0,fu:null,sp:tk+3000,cx:0,cy:0,n:0});
+  q.fl=rndFl();q.flag=mkFlag(q.fl);
+  moveLand(p,q,tl);q.troops=p.troops*.35;p.troops*=.65;q.gold=p.gold*.3;p.gold*=.7;p.sp=tk+3000;q.peak=q.tiles;
+  startAttack(q,p.id,.6);toast('Civil war! '+q.name+' broke away from '+(p.id===1?'your empire':p.name));return true}
+/* bots: ally against a runaway leader, and propose alliances to you */
+function botDiplo(){const al=P.filter(p=>p.tiles);if(!al.length)return;const ld=al.reduce((a,b)=>b.tiles>a.tiles?b:a,al[0]);
+ if(ld.tiles>landCount*.22){const bs=al.filter(p=>p.bot&&p!==ld);
+  for(let n=0;n<3&&bs.length>1;n++){const a=bs[Math.random()*bs.length|0],b=bs[Math.random()*bs.length|0];if(a!==b&&!a.al.has(b.id)&&!a.al.has(ld.id)&&!b.al.has(ld.id))link(a,b,true)}
+  if(ld.bot)for(const q of[...ld.al])if(q!==1&&Math.random()<.4)link(ld,P[q-1],false)}
+ if(tk%300===0&&!picking&&!prop){const c=al.filter(p=>p.bot&&!P[0].al.has(p.id)&&!p.att.some(a=>a.t===1)&&tk>=p.hu&&p.acd<=tk&&Math.random()<.35);
+  if(c.length)showProp(c[Math.random()*c.length|0])}}
+function showProp(o){prop=o.id;o.acd=tk+900;const e=$('prop');
+ e.innerHTML='<img src="'+o.flag.toDataURL()+'" style="width:24px;height:16px;vertical-align:middle;outline:2px solid '+HEX[o.id-1]+'"> <b>'+o.name+'</b> proposes an alliance<br><button id="pa" class="cb">🤝 Accept</button><button id="pd" class="cb" style="background:#6b7280">Decline</button>';
+ e.style.display='block';$('pa').onclick=()=>{if(o.tiles&&P[0].tiles){link(P[0],o,true);o.fav+=2;toast('You are now allied with '+o.name)}closeProp()};$('pd').onclick=closeProp;
+ clearTimeout(propT);propT=setTimeout(closeProp,15000)}
+function closeProp(){prop=null;clearTimeout(propT);$('prop').style.display='none'}
 function bots(){
  const g=+$('df').value,A=P.map(()=>new Set()),PR=P.map(()=>new Set());
  for(let i=0;i<N;i++){const a=own[i];if(!land[i]||!a)continue;PR[a-1].add(CMP[i]);
@@ -516,28 +675,66 @@ function bots(){
   else if(ns.includes(0)&&(!en.length||Math.random()<.35))startAttack(p,0,pct);
   else if(en.length&&n>P[en[0]-1].troops*[1,.8,.55][g])startAttack(p,en[0],pct);}
 }
-function end(m){over=true;$('msg').textContent=m;$('ov').style.display='flex'}
+function end(m){over=true;const p=P[0],s=Math.round((tk-T0)/10);$('msg').innerHTML=m+'<div style="font-size:14px;margin-top:10px;line-height:1.6;opacity:.9">Time '+Math.floor(s/60)+'m '+s%60+'s<br>Peak land '+(p.peak/landCount*100).toFixed(1)+'%<br>Countries eliminated '+p.kills+'<br>Nukes fired '+p.nkf+'</div>';$('keep').style.display=P[0].tiles?'inline-block':'none';$('ov').style.display='flex'}
 let dirty=1;
-function draw(){if(dirty){dirty=0;drawNew()}requestAnimationFrame(draw)}
+/* ---------- Replay: snapshots of the whole map every few seconds, played back with war arrows ---------- */
+function snap(){if(!P||!own||picking)return;const cx=[],cy=[],cn=[],w=[],a=[];
+ for(const p of P){cx.push(p.cx||0);cy.push(p.cy||0);cn.push(p.tiles)}
+ for(const[k,t]of LWAR){if(tk-t>SI*3){LWAR.delete(k);continue}if(tk-t<=SI+10){const[x,y]=k.split('>');w.push([+x,+y])}}
+ for(const p of P)for(const q of p.att)if(q.t&&!w.some(z=>z[0]===p.id&&z[1]===q.t))w.push([p.id,q.t]);
+ for(const p of P)for(const q of p.al)if(p.id<q)a.push([p.id,q]);
+ SN.push({t:tk,own:own.slice(),cx,cy,cn,w,a});if(SN.length>500){SN=SN.filter((s,i)=>i%2===0||i===SN.length-1);SI*=2}}
+function rpApply(){let i=0;for(let k=SN.length-1;k>=0;k--)if(SN[k].t<=rpT){i=k;break}
+ RS=SN[i];own=RS.own;dirty=1;const t0=SN[0].t,t1=SN[SN.length-1].t,s=Math.round((rpT-t0)/10);
+ $('rps').value=t1>t0?Math.round((rpT-t0)/(t1-t0)*1000):0;$('rpl').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('rpw').textContent=RS.w.length+' wars'}
+function startReplay(){if(!P||picking)return toast('Nothing to replay yet');snap();if(SN.length<2)return toast('Play a bit longer first');
+ replay=true;ownReal=own;rpT=SN[0].t;rpPlay=true;rpSp=1;$('rpp').textContent='⏸';$('rpx').textContent='1×';
+ for(const id of['bot','lb','menu','ov'])$(id).style.display='none';document.body.classList.remove('mo');$('rpbar').style.display='block';closeCM();closeProp();closeUr();closeTrade();$('pick').style.display='none';rpApply();clampV()}
+function exitReplay(){if(!replay)return;replay=false;rpPlay=false;if(ownReal)own=ownReal;ownReal=null;RS=null;$('rpbar').style.display='none';$('bot').style.display='';$('lb').style.display='';$('menu').style.display='';$('ov').style.display=over?'flex':'';clampV();dirty=1}
+function arrow(x1,y1,x2,y2,col,w){const mx=(x1+x2)/2,my=(y1+y2)/2-Math.hypot(x2-x1,y2-y1)*.18,a=Math.atan2(y2-my,x2-mx),hs=Math.max(10,w*3.2);
+ ctx.save();ctx.lineCap='round';ctx.setLineDash([]);ctx.strokeStyle='rgba(0,0,0,.65)';ctx.lineWidth=w+3;ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(mx,my,x2,y2);ctx.stroke();
+ ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.fillStyle=col;ctx.strokeStyle='rgba(0,0,0,.65)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-Math.cos(a-.45)*hs,y2-Math.sin(a-.45)*hs);ctx.lineTo(x2-Math.cos(a+.45)*hs,y2-Math.sin(a+.45)*hs);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()}
+function drawRP(){const w=cv.width,h=cv.height,sc=w*vz/W;ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.imageSmoothingEnabled=true;ctx.textAlign='center';
+ const X=v=>(v+.5-vx)*sc,Y=v=>(v+.5-vy)*sc,at=id=>RS.cn[id-1]>0;
+ for(let k=0;k<RS.cn.length;k++){const p=P[k];if(!p||RS.cn[k]<12)continue;const fw=Math.max(22,Math.min(130,Math.sqrt(RS.cn[k])*sc*.45)),fh=fw*2/3,x=X(RS.cx[k]),y=Y(RS.cy[k]);if(x<-fw||y<-fw||x>w+fw||y>h+fw)continue;
+  ctx.drawImage(p.flag,x-fw/2,y-fh/2,fw,fh);ctx.lineWidth=2;ctx.strokeStyle=HEX[p.id-1];ctx.strokeRect(x-fw/2,y-fh/2,fw,fh);const fs=Math.max(11,fw*.24);ctx.font='bold '+fs+'px system-ui,sans-serif';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.fillStyle='#fff';ctx.strokeText(p.name,x,y+fh/2+fs+2);ctx.fillText(p.name,x,y+fh/2+fs+2)}
+ if($('rl').checked){ctx.save();ctx.setLineDash([8,8]);ctx.lineWidth=3;ctx.strokeStyle='#4ade80';for(const[a,b]of RS.a){if(!at(a)||!at(b))continue;ctx.beginPath();ctx.moveTo(X(RS.cx[a-1]),Y(RS.cy[a-1]));ctx.lineTo(X(RS.cx[b-1]),Y(RS.cy[b-1]));ctx.stroke()}ctx.restore()}
+ if($('ra').checked)for(const[a,d]of RS.w){if(!at(a)||!at(d))continue;const ax=X(RS.cx[a-1]),ay=Y(RS.cy[a-1]),dx=X(RS.cx[d-1]),dy=Y(RS.cy[d-1]);arrow(ax+(dx-ax)*.22,ay+(dy-ay)*.22,ax+(dx-ax)*.78,ay+(dy-ay)*.78,HEX[a-1],Math.max(4,sc*.5))}
+ if($('re').checked)for(const e of EVL){const age=rpT-e.t,life=e.k==='n'?30:70;if(age<0||age>life+40)continue;const f=Math.min(1,age/life),sx=(e.sx-vx)*sc,sy=(e.sy-vy)*sc,tx=(e.tx-vx)*sc,ty=(e.ty-vy)*sc,x=sx+(tx-sx)*f,y=sy+(ty-sy)*f-(e.k==='n'?Math.sin(Math.PI*f)*Math.hypot(tx-sx,ty-sy)*.2:0);
+  ctx.save();ctx.globalAlpha=age>life?Math.max(0,1-(age-life)/40):.8;ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.strokeStyle=e.k==='n'?'#ef4444':HEX[e.o-1];ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(tx,ty);ctx.stroke();ctx.restore();
+  if(age<=life){const s=Math.max(16,sc*1.4);ctx.font=(s*.7)+'px system-ui,sans-serif';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(e.k==='n'?'🚀':'⛵',x,y);ctx.textBaseline='alphabetic'}
+  else if(e.k==='n'){ctx.save();ctx.globalAlpha=Math.max(0,1-(age-life)/40);ctx.beginPath();ctx.arc(tx,ty,NR*sc*Math.min(1,(age-life)/12),0,7);ctx.fillStyle='#fb923c';ctx.fill();ctx.restore()}}}
+$('rpp').onclick=()=>{if(!SN.length)return;if(!rpPlay&&rpT>=SN[SN.length-1].t)rpT=SN[0].t;rpPlay=!rpPlay;$('rpp').textContent=rpPlay?'⏸':'▶'};
+$('rpr').onclick=()=>{if(!SN.length)return;rpT=SN[0].t;rpPlay=true;$('rpp').textContent='⏸';rpApply()};
+$('rpx').onclick=()=>{rpSp=rpSp>=8?1:rpSp*2;$('rpx').textContent=rpSp+'×'};
+$('rpe').onclick=exitReplay;$('mrp').onclick=startReplay;$('rpw2').onclick=startReplay;
+$('rps').oninput=e=>{if(!SN.length)return;rpT=SN[0].t+e.target.value/1000*(SN[SN.length-1].t-SN[0].t);rpApply()};
+['ra','rl','re'].forEach(id=>$(id).onchange=()=>{dirty=1});
+function draw(ts){if(replay&&rpPlay&&SN.length){const dt=Math.min(.1,(ts-lastF)/1000||0),e=SN[SN.length-1].t;rpT=Math.min(e,rpT+dt*50*rpSp);if(rpT>=e){rpPlay=false;$('rpp').textContent='▶'}rpApply()}lastF=ts;if(dirty){dirty=0;drawNew()}requestAnimationFrame(draw)}
 function lbList(){const t=[...P].sort((a,b)=>b.tiles-a.tiles).slice(0,9);if(!t.includes(P[0]))t.push(P[0]);return t}
 function setH(id,h){const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}}
 function hud(){const m=P[0];
  $('hT').textContent=Math.floor(m.troops);$('hG').textContent=Math.floor(m.gold);
  {const cap=500+m.tiles*7.5+m.nc*150;$('hR').textContent='+'+((.5+m.tiles*.0075+m.nc*.8)*Math.max(0,1-m.troops/cap)*10).toFixed(1);$('hY').textContent='+'+(1+m.fa*6)+(m.nf>m.fa?' ('+(m.nf-m.fa)+' idle)':'');
  const tb=(ic,n,c)=>`<i>${ic}</i>${n}<small>${c}</small>`,rd=m.ns?(tk>=m.nk?'READY':Math.ceil((m.nk-tk)/10)+'s'):'no silo';
- setH('bC',tb('🏙','City',CITY_C(m)+'g'));setH('bF',tb('🏭','Factory',FAC_C(m)+'g'));setH('bR',tb('🛣','Road',ROAD_C+'g/tile'));setH('bS',tb('☢','Silo',SILO_C(m)+'g'+(m.ns?' ×'+m.ns:'')));setH('bN',tb('🚀','Nuke',rd));$('hN').textContent=rd}$('hL').textContent=(m.tiles/landCount*100).toFixed(1)+'%';
+ setH('bC',tb('🏙','City',CITY_C(m)+'g'));setH('bF',tb('🏭','Factory',FAC_C(m)+'g'));setH('bR',tb('🛣','Road',ROAD_C+'g/tile'));setH('bD',tb('🛡','Defence',DEF_C(m)+'g'+(m.nd?' ×'+m.nd:'')));setH('bM',tb('📡','SAM',SAM_C(m)+'g'+(m.nm?' ×'+m.nm:'')));setH('bP',tb('⚓','Port',PORT_C(m)+'g'+(m.np?' ×'+m.np:'')));setH('bW',tb('🚢','Ship',m.np?SHIP_C+'g ×'+WS.filter(s=>s.o===1).length:'need port'));setH('bS',tb('☢','Silo',SILO_C(m)+'g'+(m.ns?' ×'+m.ns:'')));setH('bN',tb('🚀','Nuke',rd));$('hN').textContent=rd}$('hL').textContent=(m.tiles/landCount*100).toFixed(1)+'%';
  $('hB').textContent=Math.floor(m.att.reduce((s,a)=>s+a.n,0));
  $('lb').innerHTML='<b>Leaderboard</b>'+lbList().map(p=>
   `<div style="opacity:${p.tiles?1:.4}"><img src="${p.fu||(p.fu=p.flag.toDataURL())}" style="width:20px;height:13px;border-radius:2px;outline:2px solid ${HEX[p.id-1]}">${p.name}${P[0].al.has(p.id)?' 🤝':''}<span class="mut" style="margin-left:auto">${(p.tiles/landCount*100).toFixed(1)}%</span></div>`).join('')}
 let vx=0,vy=0,vz=1,moved=0,vzMin=1,RA=1;const ptr=new Map();
-const clickAt=e=>{if(over)return;const r=cv.getBoundingClientRect(),
+const clickAt=e=>{if(over||replay)return;const r=cv.getBoundingClientRect(),
  x=Math.floor(vx+(e.clientX-r.left)/r.width*W/vz),y=Math.floor(vy+(e.clientY-r.top)/r.height*W/vz/RA),i=y*W+x;
- if(x<0||y<0||x>=W||y>=H||!land[i])return;if(tool!=='atk')return buildClick(i);if(own[i]===1)return;if(own[i]&&P[0].al.has(own[i]))return toast('You are allied. Right-click to break the alliance first');const pc=$('pct').value/100;if(presence(1,CMP[i]))startAttack(P[0],own[i],pc);else{const[ok,m]=sendBoat(P[0],i,pc);toast(m)}};
-function clampV(){vz=Math.max(vzMin,Math.min(Math.max(14,vzMin*8),vz));const vw=W/vz,vh=vw/RA;vx=Math.max(0,Math.min(W-vw,vx));vy=Math.max(0,Math.min(H-vh,vy));dirty=1}
+ if(x<0||y<0||x>=W||y>=H)return;if(picking)return land[i]?pickAt(i):0;if(!land[i]&&tool!=='ship')return;if(tool!=='atk')return buildClick(i);if(own[i]===1)return;if(own[i]&&P[0].al.has(own[i]))return toast('You are allied. Right-click to break the alliance first');const pc=$('pct').value/100;if(presence(1,CMP[i]))startAttack(P[0],own[i],pc);else{const[ok,m]=sendBoat(P[0],i,pc);toast(m)}};
+/* the view keeps the whole map between the top bar and the bottom toolbar, and lets you pan past the edges so no land hides under the UI */
+function clampV(){const iw=innerWidth||1000,ih=innerHeight||600,tb=$('top'),bp=document.querySelector(replay?'#rpbar':'#bot .pnl'),mt=tb?tb.offsetHeight:0,mb=bp?bp.offsetHeight:0;
+ vzMin=Math.max(1,W*Math.max(80,ih-mt-mb)/(H*iw));
+ vz=Math.max(vzMin,Math.min(Math.max(14,vzMin*8),vz));const vw=W/vz,vh=vw/RA,k=vw/iw;
+ vx=Math.max(0,Math.min(W-vw,vx));
+ const lo=-mt*k,hi=H-vh+mb*k;vy=lo>hi?(lo+hi)/2:Math.max(lo,Math.min(hi,vy));dirty=1}
 function fit(){const iw=innerWidth||1000,ih=innerHeight||600,k=Math.min(Math.min(devicePixelRatio||1,1.5),2200/iw,1500/ih);
  cv.width=lc.width=mc.width=Math.max(300,Math.round(iw*k));cv.height=lc.height=mc.height=Math.max(200,Math.round(ih*k));RA=cv.width/cv.height;
  LW=Math.max(200,Math.round(Math.sqrt(3e5*RA)));LH=Math.max(100,Math.round(LW/RA));lcv.width=LW;lcv.height=LH;lim=new ImageData(LW,LH);ld=lim.data;
- vzMin=Math.max(1,W/(H*RA));clampV()}
+ clampV()}
 function zoomAt(f,cx,cy){const r=cv.getBoundingClientRect(),u=(cx-r.left)/r.width,v=(cy-r.top)/r.height,px=vx+u*W/vz,py=vy+v*W/vz/RA;vz*=f;clampV();vx=px-u*W/vz;vy=py-v*W/vz/RA;clampV()}
 cv.addEventListener('wheel',e=>{e.preventDefault();closeCM();zoomAt(e.deltaY<0?1.25:.8,e.clientX,e.clientY)},{passive:false});
 cv.addEventListener('pointerdown',e=>{closeCM();if(e.button===2)return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;clearTimeout(lp);
@@ -551,18 +748,111 @@ const up=e=>{clearTimeout(lp);hideHold();if(ptr.size===1&&moved<8&&e.type==='poi
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 const zc=f=>{const r=cv.getBoundingClientRect();zoomAt(f,r.left+r.width/2,r.top+r.height/2)};
 $('zi').onclick=()=>zc(1.5);$('zo').onclick=()=>zc(1/1.5);$('zr').onclick=()=>{vz=vzMin;vx=vy=0;clampV()};
+$('zh').onclick=()=>{const m=P[0];if(!m||!m.tiles)return;const vw=W/vz;vx=m.cx-vw/2;vy=m.cy-vw/RA/2;clampV()};
+$('pz').onclick=()=>{if(over||picking)return;paused=!paused;$('pz').textContent=paused?'▶':'⏸';toast(paused?'Paused':'Resumed')};
+$('sp').onclick=()=>{SP=SP===1?2:SP===2?4:1;$('sp').textContent=SP+'×';setTimer()};
+$('sB').onclick=()=>{const m=P[0];if(!m||over)return;let t=0;for(const a of m.att){t+=a.n;m.troops+=a.n*.9;a.n=0}m.att=[];toast(t>0?'Troops recalled':'No troops in battle');dirty=1};
+$('rs').onclick=()=>{for(let n=0;n<600;n++){const i=LL[Math.random()*LL.length|0];if(okSpot(i)){pickAt(i);return}}toast('No free spot found')};
 $('pct').oninput=e=>$('pv').textContent=e.target.value+'%';
-$('again').onclick=init;$('mode').onchange=init;$('nb').onchange=init;
+$('again').onclick=init;$('keep').onclick=()=>{cont=true;over=false;$('ov').style.display='none';toast('No win condition now. Play on!')};$('mode').onchange=()=>{save();init()};$('nb').onchange=()=>{save();init()};$('df').onchange=save;
 $('ct').innerHTML=FP.map((f,i)=>`<option value="${i}">${i+1}. ${f[0]}</option>`).join('');$('ce').innerHTML=EM.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('cs').innerHTML=EP.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
 ['cn','cc','ct','ca','cb','cd','ce','ck','cs'].forEach(id=>$(id).oninput=applyCust);
 const setFl=f=>{$('ct').value=f.t;$('ca').value=f.A;$('cb').value=f.B;$('cd').value=f.C;$('ce').value=f.e;$('ck').value=f.K;$('cs').value=f.s};
 $('cr').onclick=()=>{setFl(rndFl());applyCust()};
 $('cr2').onclick=()=>{setFl(rndFl());$('cn').value=rndName();$('cc').value=pk();applyCust()};prev();
+/* remember settings between visits */
+function save(){try{localStorage.setItem('wl1',JSON.stringify({cu,mode:$('mode').value,nb:$('nb').value,df:$('df').value}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('wl1')||'null');if(!s)return;Object.assign(cu,s.cu||{});setFl(cu);$('cn').value=cu.name;$('cc').value=cu.col;if(s.mode)$('mode').value=s.mode;if(s.nb)$('nb').value=s.nb;if(s.df)$('df').value=s.df;applyCust()}catch(e){}}
 document.querySelectorAll('.tools .tb').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
 document.querySelectorAll('.cb').forEach(b=>b.onclick=()=>cheat(b.dataset.c));
-document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape')closeCM();const t={a:'atk',c:'city',f:'fac',r:'road',s:'silo',n:'nuke',escape:'atk'}[e.key.toLowerCase()];if(t)setTool(t)});
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape')closeCM();const t={a:'atk',c:'city',f:'fac',r:'road',s:'silo',n:'nuke',d:'def',m:'sam',p:'port',w:'ship',escape:'atk'}[e.key.toLowerCase()];if(t)setTool(t)});
 $('cm').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){cmAmt=+b.dataset.v;drawCM(cmX,cmY);return}if(b.dataset.a){const a=b.dataset.a;closeCM();dipl(a)}};
 $('mb').onclick=()=>{const m=$('menu'),o=m.style.display!=='block';m.style.display=o?'block':'none';document.body.classList.toggle('mo',o)};
 addEventListener('resize',fit);fit();
-init();setTool('atk');draw();hud();setInterval(hud,250);
+load();init();setTool('atk');draw();hud();setInterval(hud,250);
+/* main menu: the map behind it is a live preview of the chosen settings */
+const mmSel=(id,src)=>{$(id).innerHTML=$(src).innerHTML;$(id).value=$(src).value;$(id).onchange=()=>{$(src).value=$(id).value;$(src).onchange();paused=true;$('pz').textContent='▶'}};
+mmSel('mmMap','mode');mmSel('mmNb','nb');mmSel('mmDf','df');
+$('mmN').value=cu.name;$('mmC').value=cu.col;
+$('mmN').oninput=()=>{$('cn').value=$('mmN').value;applyCust()};
+$('mmC').oninput=()=>{$('cc').value=$('mmC').value;applyCust()};
+function showMM(g){$('mmR').style.display=g?'':'none';$('mm').style.display='flex';paused=true;$('pz').textContent='▶';$('menu').style.display='none';document.body.classList.remove('mo')}
+function hideMM(){$('mm').style.display='none';paused=false;$('pz').textContent='⏸'}
+$('mmP').onclick=()=>{init();hideMM()};$('mmR').onclick=hideMM;
+$('mmH').onclick=()=>{const h=$('mmHow');h.style.display=h.style.display==='block'?'none':'block'};
+$('mmb').onclick=()=>showMM(true);
+showMM(false);
+/* replay commentary: events are worked out by comparing neighbouring snapshots */
+let EV=null,evI=-2;
+const nm=id=>'<span class="sw" style="background:'+HEX[id-1]+'"></span> <b>'+P[id-1].name+'</b>';
+function buildEv(){EV=[];evI=-2;const last=new Map(),hi=new Array(P.length+2).fill(0),pc=c=>(c/landCount*100).toFixed(0)+'%';let ld=0;
+ const add=(t,i,x,lx,ly)=>EV.push({t,i,x,lx,ly});
+ SN.forEach((s,k)=>{const q=SN[k-1];
+  if(!q){add(s.t,1,'🏁 The war begins: '+P.length+' countries fight for the map');return}
+  const mid=(a,b)=>[(s.cx[a-1]+s.cx[b-1])/2,(s.cy[a-1]+s.cy[b-1])/2],tr=new Map(),o1=q.own,o2=s.own;
+  for(let i=0;i<N;i++){const a=o1[i],b=o2[i];if(a!==b&&b){const key=a*128+b;let r=tr.get(key);if(!r)tr.set(key,r={a,b,n:0,x:0,y:0});r.n++;r.x+=i%W;r.y+=(i/W)|0}}
+  const L=[...tr.values()].sort((u,v)=>v.n-u.n);let sh=0;
+  for(const r of L){if(sh>=2)break;if(!r.a||r.n<Math.max(10,landCount*.003))continue;const key='c'+r.b+'>'+r.a,p=last.get(key);
+   if(p!==undefined&&k-p<4&&r.n<landCount*.01)continue;last.set(key,k);add(s.t,r.b,'⚔ '+nm(r.b)+' captured '+r.n+' tiles from '+nm(r.a),r.x/r.n,r.y/r.n);sh++}
+  for(let id=1;id<=s.cn.length;id++){const was=q.cn[id-1]||0,now=s.cn[id-1];
+   if(was>0&&now===0){const by=L.find(r=>r.a===id);add(s.t,by?by.b:id,'💀 '+nm(id)+' was wiped out'+(by?' by '+nm(by.b):''),q.cx[id-1],q.cy[id-1])}
+   else if(was===0&&now>0)add(s.t,id,'🔥 Civil war: '+nm(id)+' broke away and rose up',s.cx[id-1],s.cy[id-1])}
+  const ka=new Set(q.a.map(z=>z+'')),kb=new Set(s.a.map(z=>z+''));
+  for(const z of s.a)if(!ka.has(z+'')){const[x,y]=mid(z[0],z[1]);add(s.t,z[0],'🤝 '+nm(z[0])+' and '+nm(z[1])+' formed an alliance',x,y)}
+  for(const z of q.a)if(!kb.has(z+'')){const[x,y]=mid(z[0],z[1]);add(s.t,z[0],'💔 '+nm(z[0])+' and '+nm(z[1])+' broke their alliance',x,y)}
+  const kw=new Set(q.w.map(z=>z+''));let wn=0;
+  for(const z of s.w){const key='w'+z,p=last.get(key);if(kw.has(z+'')||wn>=3||(p!==undefined&&k-p<10))continue;last.set(key,k);wn++;const[x,y]=mid(z[0],z[1]);add(s.t,z[0],'🚩 '+nm(z[0])+' declared war on '+nm(z[1]),x,y)}
+  let m=0;s.cn.forEach((c,i)=>{if(c>s.cn[m])m=i});
+  if(m+1!==ld){if(ld)add(s.t,m+1,'👑 '+nm(m+1)+' took the lead with '+pc(s.cn[m]),s.cx[m],s.cy[m]);ld=m+1}
+  s.cn.forEach((c,i)=>{for(const th of[10,20,30,40,50]){if(c/landCount*100>=th&&hi[i]<th){hi[i]=th;add(s.t,i+1,'📈 '+nm(i+1)+' now controls '+th+'% of the map',s.cx[i],s.cy[i])}}})});
+ const ev=new Map();
+ for(const e of EVL){let s=SN[0];for(const z of SN)if(z.t<=e.t)s=z;const t=s.own[(e.ty|0)*W+(e.tx|0)],key='e'+e.k+e.o,p=ev.get(key);
+  if(e.k==='b'&&p!==undefined&&e.t-p<150)continue;ev.set(key,e.t);
+  add(e.t,e.o,e.k==='n'?'☢ '+nm(e.o)+' launched a nuke'+(t?' at '+nm(t):''):'⛵ '+nm(e.o)+' sent a boat'+(t&&t!==e.o?' toward '+nm(t):' to empty land'),e.tx,e.ty)}
+ const z=SN[SN.length-1];let m=0;z.cn.forEach((c,i)=>{if(c>z.cn[m])m=i});add(z.t,m+1,'🏁 End of replay: '+nm(m+1)+' leads with '+pc(z.cn[m]));
+ EV.sort((a,b)=>a.t-b.t)}
+function narr(){if(!replay||!EV)return;const on=$('rn').checked;$('rpcap').style.display=$('rplog').style.display=on?'block':'none';if(!on)return;
+ let i=-1;for(let k=0;k<EV.length;k++){if(EV[k].t<=rpT)i=k;else break}
+ if(i!==evI){evI=i;const rows=[];for(let k=i;k>=0&&rows.length<14;k--){const e=EV[k],s=Math.round((e.t-SN[0].t)/10);rows.push('<div data-k="'+k+'"><span class="mut">'+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'</span><span>'+e.x+'</span></div>')}
+  $('rplog').innerHTML=rows.join('')||'<span class="mut">Waiting for the first event…</span>';$('rpcap').innerHTML=i>=0?EV[i].x:''}
+ const e=EV[i],age=e?rpT-e.t:1e9;$('rpcap').style.opacity=e&&age<200?Math.min(1,(200-age)/60):0}
+const rpApply0=rpApply;rpApply=function(){rpApply0();if(!RS)return;let m=0;RS.cn.forEach((c,i)=>{if(c>RS.cn[m])m=i});
+ $('rpw').innerHTML=RS.w.length+' wars · 👑 '+P[m].name+' '+(RS.cn[m]/landCount*100).toFixed(0)+'%';narr()};
+const drawRP0=drawRP;drawRP=function(){drawRP0();if(!EV||!$('rn').checked)return;const sc=cv.width*vz/W;
+ for(const e of EV){const a=rpT-e.t;if(a<0||a>120||e.lx==null)continue;const f=a/120;ctx.save();ctx.globalAlpha=1-f;ctx.lineWidth=4;ctx.strokeStyle=HEX[e.i-1]||'#fff';ctx.beginPath();ctx.arc((e.lx+.5-vx)*sc,(e.ly+.5-vy)*sc,sc*(2+f*7),0,7);ctx.stroke();ctx.restore()}};
+const startReplay0=startReplay;startReplay=function(){EV=null;startReplay0();if(replay){buildEv();rpApply()}};
+const exitReplay0=exitReplay;exitReplay=function(){exitReplay0();EV=null;$('rpcap').style.display=$('rplog').style.display='none'};
+$('mrp').onclick=$('rpw2').onclick=startReplay;$('rpe').onclick=exitReplay;
+$('rpn').onclick=()=>{if(!EV)return;const e=EV.find(e=>e.t>rpT+5);rpT=e?e.t:SN[SN.length-1].t;rpApply()};
+$('rplog').onclick=e=>{const d=e.target.closest('[data-k]');if(!d||!EV)return;rpT=Math.max(SN[0].t,EV[+d.dataset.k].t-40);evI=-2;rpApply()};
+/* ---------- multiplayer over Supabase Realtime (host runs the game, joiners send commands) ---------- */
+const SBU='https://nomvbpdkwquyrpksveib.supabase.co',SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5vbXZicGRrd3F1eXJwa3N2ZWliIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NzM1ODQsImV4cCI6MjExMTI0OTU4NH0.iJqFP4sssj_qgx8JaUNqDTdp8FX_EB2Q95IDWK5gqvI';
+let sb=null,mch=null,MPH=0,MPC=0,MH=1,CID='',SL=new Map(),mpReady=null;
+const perm=x=>x===1?MH:x===MH?1:x,msend=m=>mch&&mch.send({type:'broadcast',event:'m',payload:m});
+function rle(a){const r=[];let v=a[0],n=1;for(let i=1;i<a.length;i++){if(a[i]===v)n++;else{r.push(v,n);v=a[i];n=1}}r.push(v,n);return r}
+function unrle(r){const a=new Uint8Array(N);let i=0;for(let k=0;k<r.length;k+=2){a.fill(r[k],i,i+r[k+1]);i+=r[k+1]}return a}
+function mpConnect(code,onm){if(!window.supabase)return toast('Supabase failed to load (is this page on your own host?)');sb=sb||supabase.createClient(SBU,SBK);
+ mch=sb.channel('wl-'+code,{config:{broadcast:{self:false}}});mch.on('broadcast',{event:'m'},({payload})=>onm(payload)).subscribe(st=>{if(st==='SUBSCRIBED'&&mpReady)mpReady();if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')toast('Could not reach Supabase')})}
+function snapMsg(){const b=[];for(const[i,t]of B)b.push(i,t);
+ return{k:'S',tk,o:rle(own),b,p:P.map(p=>({tr:p.troops,g:p.gold,ti:p.tiles,cx:p.cx||0,cy:p.cy||0,n:p.n||0,d:p.dead?1:0,al:[...p.al],at:p.att.map(a=>[a.t,a.n]),nm:p.name,f:p.fl,fk:JSON.stringify(p.fl)}))}}
+function hostMsg(m){
+ if(m.k==='j'){let sl=SL.get(m.cid);if(!sl){const k=P.findIndex((p,k)=>k>0&&p.bot&&p.tiles>0);if(k<0)return msend({k:'i',cid:m.cid,full:1});sl=k+1;SL.set(m.cid,sl);P[k].bot=false;P[k].name=String(m.name||'Player').replace(/[<>&"]/g,'').slice(0,14);toast(P[k].name+' joined')}
+  return msend({k:'i',cid:m.cid,sl,mode:$('mode').value,nb:$('nb').value,df:$('df').value})}
+ const sl=SL.get(m.cid);if(!sl||over||picking)return;const p=P[sl-1],pc=Math.min(1,Math.max(.1,+m.pc||.4)),i=m.i|0;
+ if(m.k==='a')startAttack(p,m.t|0,pc);else if(m.k==='s')sendBoat(p,i,pc);
+ else if(m.k==='b'){const t=m.tool;if(t==='nuke')launchNuke(p,i);else if(t==='city')place(p,i,1,true);else if(t==='fac')place(p,i,2,true);else if(t==='def'||t==='sam'||t==='port')placeX(p,i,t==='def'?5:t==='sam'?6:7);else if(t==='ship')deployShip(p,i);else if(t==='silo')placeSilo(p,i)}dirty=1}
+function applySnap(m){const o=unrle(m.o);for(let i=0;i<N;i++)o[i]=perm(o[i]);own=o;B=new Map();for(let k=0;k<m.b.length;k+=2)B.set(m.b[k],m.b[k+1]);
+ m.p.forEach((s,hk)=>{const p=P[perm(hk+1)-1];if(!p)return;p.troops=s.tr;p.gold=s.g;p.tiles=s.ti;p.cx=s.cx;p.cy=s.cy;p.n=s.n;p.dead=s.d;p.al=new Set(s.al.map(perm));p.att=s.at.map(a=>({t:perm(a[0]),n:a[1]}));
+  if(p.fk!==s.fk){p.fk=s.fk;p.name=s.nm;p.fl=s.f;p.flag=mkFlag(s.f);p.fu=null}else p.name=s.nm});
+ recount();tk=m.tk;dirty=1}
+function clientMsg(m){
+ if(m.k==='i'&&m.cid===CID){if(m.full)return toast('Room is full');MPC=1;MH=m.sl;$('mode').value=m.mode;$('nb').value=m.nb;$('df').value=m.df;init();picking=false;$('pick').style.display='none';clearInterval(timer);paused=true;$('pz').onclick=$('sp').onclick=()=>toast('Host controls pause and speed');hideMM();paused=true;$('mpS').style.display='';toast('Joined! You are '+cu.name)}
+ else if(m.k==='S'&&MPC)applySnap(m)}
+const _sA=startAttack,_sB=sendBoat,_bC=buildClick;
+startAttack=function(p,t,pc){if(!MPC)return _sA(p,t,pc);msend({k:'a',cid:CID,t:perm(t),pc})};
+sendBoat=function(p,i,pc){if(!MPC)return _sB(p,i,pc);msend({k:'s',cid:CID,i,pc});return[true,'Boat sent']};
+buildClick=function(i){if(!MPC)return _bC(i);if(tool==='road')return toast('Roads are not available online yet');msend({k:'b',cid:CID,tool,i})};
+$('mmHost').onclick=()=>{if($('mode').value==='random')return toast('Pick a real map for online play');init();hideMM();MPH=1;SL=new Map();const code=Math.random().toString(36).slice(2,6).toUpperCase();$('mpS').style.display='';$('mpC').textContent=code;mpReady=null;mpConnect(code,hostMsg);setInterval(()=>{if(MPH&&!picking&&SL.size)msend(snapMsg())},500);toast('Room code: '+code+'. Share it!')};
+$('mmJoin').onclick=()=>{const code=$('mmCode').value.trim().toUpperCase();if(code.length<4)return toast('Enter the 4-letter room code');CID=Math.random().toString(36).slice(2);$('mpC').textContent=code;mpReady=()=>msend({k:'j',cid:CID,name:cu.name});mpConnect(code,clientMsg);toast('Joining…')};
+
 </script></body></html>
