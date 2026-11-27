@@ -82,6 +82,8 @@ input[type=range]{flex:1;width:100%;min-width:60px;height:28px;accent-color:var(
 #rplog div{display:flex;gap:6px;padding:3px 2px;cursor:pointer;border-bottom:1px solid var(--bd)}
 #rplog div:hover{background:rgba(127,127,127,.2)}
 @media(max-width:700px){#rplog{width:170px;font-size:11px;max-height:22vh;top:calc(108px + env(safe-area-inset-top,0px))}#rpcap{font-size:14px;padding:6px 10px}}
+#rq{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;z-index:30;max-width:92vw}
+#rq .rqi{padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--bd);color:var(--fg);box-shadow:0 4px 18px rgba(0,0,0,.4);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top"><button class="ib" id="mb" title="Menu">☰</button><button class="ib" id="mmb2" title="Main menu">🏠</button><button class="ib" id="pz" title="Pause">⏸</button><button class="ib" id="sp" title="Game speed">1×</button><div class="st">Troops<b id="hT">0</b></div><div class="st">Land<b id="hL">0%</b></div><div class="st" id="sB" style="cursor:pointer" title="Tap to recall your attacking troops">In battle ↩<b id="hB">0</b></div><div class="st">Gold<b id="hG">0</b></div><div class="st">Troops/s<b id="hR">0</b></div><div class="st">Gold/s<b id="hY">0</b></div><div class="st">☢ Nuke<b id="hN">—</b></div><div class="st" id="mpS" style="display:none">🌐 Room<b id="mpC"></b></div></div>
@@ -99,7 +101,7 @@ input[type=range]{flex:1;width:100%;min-width:60px;height:28px;accent-color:var(
 <div id="hold"></div>
 <div id="pick" class="pnl"><b>Choose your starting spot</b><br><span class="mut">Tap any free land</span><br><button id="rs" style="margin-top:6px">🎲 Random spot</button></div>
 <div id="rpbar" class="pnl" style="position:fixed;left:0;right:0;bottom:0;display:none;border-radius:18px 18px 0 0;border-bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:12"><div style="display:flex;gap:6px;align-items:center"><button class="tb" id="rpr">⏮</button><button class="tb" id="rpp">⏸</button><button class="tb" id="rpx">1×</button><input id="rps" type="range" min="0" max="1000" value="0" style="flex:1;min-width:60px"><span id="rpl" class="mut" style="white-space:nowrap;font-size:12px">0:00</span><button class="tb" id="rpn" title="Next event">⏭</button><button class="tb" id="rpe">✕</button></div><div class="ctl" style="margin-top:6px;flex-wrap:wrap"><label><input type="checkbox" id="ra" checked> ⚔ Wars</label><label><input type="checkbox" id="rl" checked> 🤝 Allies</label><label><input type="checkbox" id="re" checked> 🚀 Nukes &amp; boats</label><span class="mut" id="rpw"></span><label><input type="checkbox" id="rn" checked> 💬 Commentary</label></div></div>
-<div id="rpcap" class="pnl"></div><div id="rplog" class="pnl"></div>
+<div id="rq"></div><div id="rpcap" class="pnl"></div><div id="rplog" class="pnl"></div>
 <div id="trade" class="pnl" style="top:calc(230px + env(safe-area-inset-top,0px))"></div>
 <div id="unrest" class="pnl" style="top:calc(160px + env(safe-area-inset-top,0px))"></div>
 <div id="prop" class="pnl"></div>
@@ -561,27 +563,28 @@ function blob(pid,start,n){
  return r}
 function moveLand(from,to,tiles){for(const i of tiles){own[i]=to.id}from.tiles-=tiles.length;to.tiles+=tiles.length;recount()}
 function nearestOwn(pid,T){let b=-1,bd=1e9;const tx=T%W,ty=(T/W)|0;for(let i=0;i<N;i++)if(own[i]===pid){const x=i%W-tx,y=((i/W)|0)-ty,d=x*x+y*y;if(d<bd){bd=d;b=i}}return b}
-function dipl(act,ME_=P[0],T_=cmT,I_=cmI,A_=cmAmt,PW_=$('pct').value){if(over)return;const toast=m=>ME_===P[0]?window.toast(m):dmsg(ME_.id,m),me=ME_,t=T_,o=t?P[t-1]:null,g=+$('df').value,pc=A_/100;
+function dipl(act,ME_=P[0],T_=cmT,I_=cmI,A_=cmAmt,PW_=$('pct').value,FORCE_=false){if(over)return;const toast=m=>ME_===P[0]?window.toast(m):dmsg(ME_.id,m),me=ME_,t=T_,o=t?P[t-1]:null,g=+$('df').value,pc=A_/100;
  if(act==='atk'){const pw=PW_/100;if(o&&me.al.has(t))return toast('You are allied. Break the alliance first');
   if(presence(me.id,CMP[I_]))startAttack(me,t,pw);else{const[ok,m]=sendBoat(me,I_,pw);toast(m)}return}
  if(!o||!o.tiles)return;
+ if(!o.bot&&!FORCE_&&(act==='ag'||act==='at'||act==='al'||act==='ally'))return askHuman(act,me,o,I_,A_,PW_);
  if(act==='gg'){const a=Math.floor(me.gold*pc);if(a<1)return toast('You have no gold to give');me.gold-=a;o.gold+=a;o.fav+=a/60;note(o,me.name+' gave you '+a+' gold');return toast('You gave '+o.name+' '+a+' gold')}
  if(act==='gt'){const a=Math.floor(me.troops*pc);if(a<5)return toast('You have too few troops to give');me.troops-=a;o.troops+=a;o.fav+=a/30;note(o,me.name+' sent you '+a+' troops');return toast('You sent '+o.name+' '+a+' troops')}
  if(act==='ag'||act==='at'){if(tk-o.cd<120)return toast(o.name+' wants time to think. Ask again in a few seconds');o.cd=tk;
   const k=act==='ag'?'gold':'troops',hostile=o.att.some(a=>a.t===me.id)||tk<o.hu,ch=hostile?0:me.al.has(t)?.8:Math.min(.5,o.fav/8)*[1.3,1,.7][g];
-  if(Math.random()>=ch)return toast(o.name+' refused'+(hostile?' (they are hostile to you)':''));
+  if(!FORCE_&&Math.random()>=ch)return toast(o.name+' refused'+(hostile?' (they are hostile to you)':''));
   const a=Math.floor(o[k]*Math.min(pc,.5));if(a<(k==='gold'?5:10))return toast(o.name+" can't spare any "+k);
   o[k]-=a;me[k]+=a;o.fav=Math.max(0,o.fav-a/(k==='gold'?60:30)*.5);return toast(o.name+' sent you '+a+' '+k)}
  if(act==='gl'){const n=Math.min(Math.ceil(me.tiles*Math.min(pc,.5)),me.tiles-1);if(n<1)return toast('You have no land to spare');
   const st=nearestOwn(me.id,I_);if(st<0)return;const t=blob(me.id,st,n);moveLand(me,o,t);o.fav+=t.length/15;note(o,me.name+' gave you '+t.length+' tiles');return toast('You gave '+o.name+' '+t.length+' tiles'+(pc>.5?' (max half your land)':''))}
  if(act==='al'){if(tk-o.cd<120)return toast(o.name+' wants time to think. Ask again in a few seconds');o.cd=tk;
   const hostile=o.att.some(a=>a.t===me.id)||tk<o.hu,ch=hostile?0:(me.al.has(t)?.55:Math.min(.35,o.fav/12))*[1.3,1,.7][g];
-  if(Math.random()>=ch)return toast(o.name+' refused'+(hostile?' (they are hostile to you)':''));
+  if(!FORCE_&&Math.random()>=ch)return toast(o.name+' refused'+(hostile?' (they are hostile to you)':''));
   const n=Math.min(Math.floor(o.tiles*Math.min(pc,.35)),o.tiles-1);if(n<3)return toast(o.name+" can't spare any land");
   const st=own[I_]===t?I_:nearestOwn(t,I_);if(st<0)return;const tl=blob(t,st,n);moveLand(o,me,tl);o.fav=Math.max(0,o.fav-tl.length/30);return toast(o.name+' gave you '+tl.length+' tiles')}
  if(act==='ally'){if(tk<o.acd)return toast(o.name+' wants time to think. Try again later');o.acd=tk+600;
   const hostile=o.att.some(a=>a.t===me.id)||tk<o.hu,ch=hostile?0:Math.min(.95,[.8,.55,.35][g]+o.fav/10)*(tk<me.tr?.4:1);
-  if(Math.random()<ch){link(me,o,true);note(o,me.name+' allied with you');return toast(o.name+' accepted your alliance!')}return toast(o.name+' refused'+(hostile?' (you attacked them recently)':tk<me.tr?' (they remember your betrayal)':''))}
+  if((FORCE_||Math.random()<ch)){link(me,o,true);note(o,me.name+' allied with you');return toast(o.name+' accepted your alliance!')}return toast(o.name+' refused'+(hostile?' (you attacked them recently)':tk<me.tr?' (they remember your betrayal)':''))}
  if(act==='brk'){link(me,o,false);note(o,me.name+' ended your alliance');for(const q of P)q.fav=Math.max(0,q.fav-(q===o?3:2));me.tr=tk+3000;toast('You ended your alliance with '+o.name+'. Everyone trusts you less')}}
 
 let tk=0,BB=[],NK=[],EX=[],WS=[],cont=false,ur=null,TS=[],TN=0,replay=false,ownReal=null,rpT=0,rpPlay=false,rpSp=1,RS=null,SN=[],SI=50,LWAR=new Map(),EVL=[],lastF=0,picking=false,paused=false,SP=1,T0=0,prop=null,propT=0;
@@ -841,7 +844,7 @@ function hostMsg(m){
  if(m.k==='j'){let sl=SL.get(m.cid);if(!sl){const k=P.findIndex((p,k)=>k>0&&p.bot&&p.tiles>0);if(k<0)return msend({k:'i',cid:m.cid,full:1});sl=k+1;SL.set(m.cid,sl);P[k].bot=false;P[k].name=fixName(String(m.name||'Player')).replace(/[<>&"]/g,'').slice(0,14);toast(P[k].name+' joined')}
   return msend({k:'i',cid:m.cid,sl,mode:curMap,nb:$('nb').value,df:$('df').value})}
  const sl=SL.get(m.cid);if(!sl||over||picking)return;const p=P[sl-1],pc=Math.min(1,Math.max(.1,+m.pc||.4)),i=m.i|0;
- if(m.k==='d'){if((m.t|0)!==p.id)dipl(String(m.a),p,m.t|0,i,Math.min(100,Math.max(1,+m.m||25)),Math.min(100,Math.max(10,+m.pw||40)))}else if(m.k==='a')startAttack(p,m.t|0,pc);else if(m.k==='s')sendBoat(p,i,pc);
+ if(m.k==='R'){const r=RQS.get(m.id|0);if(r&&r.o.id===sl)resolveReq(m.id|0,!!m.ok)}else if(m.k==='d'){if((m.t|0)!==p.id)dipl(String(m.a),p,m.t|0,i,Math.min(100,Math.max(1,+m.m||25)),Math.min(100,Math.max(10,+m.pw||40)))}else if(m.k==='a')startAttack(p,m.t|0,pc);else if(m.k==='s')sendBoat(p,i,pc);
  else if(m.k==='b'){const t=m.tool;if(t==='nuke')launchNuke(p,i);else if(t==='city')place(p,i,1,true);else if(t==='fac')place(p,i,2,true);else if(t==='def'||t==='sam'||t==='port')placeX(p,i,t==='def'?5:t==='sam'?6:7);else if(t==='ship')deployShip(p,i);else if(t==='silo')placeSilo(p,i)}dirty=1}
 function applySnap(m){const o=unrle(m.o);for(let i=0;i<N;i++)o[i]=perm(o[i]);own=o;B=new Map();for(let k=0;k<m.b.length;k+=2)B.set(m.b[k],m.b[k+1]);
  m.p.forEach((s,hk)=>{const p=P[perm(hk+1)-1];if(!p)return;p.troops=s.tr;p.gold=s.g;p.tiles=s.ti;p.cx=s.cx;p.cy=s.cy;p.n=s.n;p.dead=s.d;p.al=new Set(s.al.map(perm));p.att=s.at.map(a=>({t:perm(a[0]),n:a[1]}));
@@ -849,7 +852,7 @@ function applySnap(m){const o=unrle(m.o);for(let i=0;i<N;i++)o[i]=perm(o[i]);own
  recount();tk=m.tk;dirty=1;if(m.win&&!MW){MW=1;if(perm(m.win)===1){winGold();if(RK&&!MR){MR=1;ranked(true)}}else{toast(P[perm(m.win)-1].name+' won the match');if(RK&&!MR){MR=1;ranked(false)}}}if(RK&&!MR&&tk>100&&!P[0].tiles){MR=1;ranked(false);toast('You were eliminated')}}
 function clientMsg(m){
  if(m.k==='i'&&m.cid===CID){if(m.full)return toast('Room is full');MPC=1;MH=m.sl;$('mode').value=m.mode;$('nb').value=m.nb;$('df').value=m.df;init();picking=false;$('pick').style.display='none';clearInterval(timer);paused=true;PZ0=$('pz').onclick;SP0=$('sp').onclick;$('pz').onclick=$('sp').onclick=()=>toast('Host controls pause and speed');hideMM();paused=true;$('mpS').style.display='';toast('Joined! You are '+cu.name)}
- else if(m.k==='S'&&MPC)applySnap(m);else if(m.k==='T'&&m.cid===CID)toast(String(m.m))}
+ else if(m.k==='S'&&MPC)applySnap(m);else if(m.k==='T'&&m.cid===CID)toast(String(m.m));else if(m.k==='Q'&&m.cid===CID)popReq(m.id,m.from,m.txt)}
 /* ---------- factions: [TAG] in a name (max 3 characters) puts you in that faction; members are always allied ---------- */
 const fixName=v=>{const m=/^\s*\[([^\]]*)\]\s*(.*)$/.exec(v);if(!m)return v;const t=m[1].replace(/[^A-Za-z0-9]/g,'').slice(0,3).toUpperCase();return t?'['+t+'] '+m[2]:m[2]};
 function facOf(x){const p=typeof x==='number'?P[x-1]:x,m=p&&/^\[([A-Z0-9]{1,3})\]/.exec(p.name||'');return m?m[1]:''}
@@ -906,9 +909,10 @@ function qStart(rk){if(qch)return qStop();const c=gsb();if(!c)return toast('Supa
   let n=0;const iv=setInterval(()=>{if(MPC||++n>10)return clearInterval(iv);msend({k:'j',cid:CID,name:cu.name})},2000)});
  qch.subscribe(async st=>{if(st==='SUBSCRIBED')await qch.track({t:Date.now(),rp:MYRP})});
  $('mmFind').textContent='✖ Cancel search';qIv=setInterval(qCheck,2000)}
-$('mmFind').onclick=()=>qStart(0);$('mmRk').onclick=()=>{if(!TOK)return toast('Sign in to play ranked');qStart(1)};
+$('mmFind').onclick=()=>qStart(0);const mmP0=$('mmP').onclick;$('mmP').onclick=()=>{RK=0;RKM=1;mmP0()};
+$('mmRk').onclick=()=>{if(!TOK)return toast('Sign in to play ranked');qStart(1)};
 /* ---------- ranked: rank points decide how strong the bots are ---------- */
-const RKS=[[0,'Bronze',0,.9],[100,'Silver',1,1],[250,'Gold',2,1],[450,'Platinum',2,1.15],[700,'Diamond',2,1.3],[1000,'Master',2,1.5]];
+const RKS=[[0,'Bronze',0,.9],[100,'Silver',0,1.2],[250,'Gold',1,1],[450,'Platinum',1,1.2],[700,'Diamond',2,.9],[1000,'Master',2,1]];
 function rankOf(rp){let r=RKS[0];for(const x of RKS)if(rp>=x[0])r=x;return{n:r[1],df:r[2],k:r[3]}}
 function showRank(){if(TOK&&UNAME)$('acS').textContent='Signed in as '+UNAME+' · 🏅 '+rankOf(MYRP).n+' ('+MYRP+' RP)'}
 async function ranked(win){RK=0;RKM=1;const c=gsb();if(!c||!TOK)return;const r=await c.rpc('wl_ranked',{p_token:TOK,p_win:!!win});if(r.error||r.data==null)return;
@@ -925,6 +929,25 @@ $('ovHome').onclick=()=>{leaveOnline();$('ov').style.display='none';showMM(false
 function dmsg(id,t){for(const[c,sl]of SL)if(sl===id)return msend({k:'T',cid:c,m:t})}
 function note(o,m){if(o.bot)return;if(o===P[0])window.toast(m);else dmsg(o.id,m)}
 const dipl0=dipl;dipl=function(act){if(!MPC)return dipl0(act);msend({k:'d',cid:CID,a:act,t:perm(cmT),i:cmI,m:cmAmt,pw:$('pct').value})};
+/* pop-up requests between human players: ask for gold/troops/land/alliance, the target accepts or refuses */
+let RQN=0;const RQS=new Map();
+const reply=(p,m)=>p===P[0]?window.toast(m):dmsg(p.id,m);
+function askHuman(act,me,o,I_,A_,PW_){const id=++RQN,pc=Math.min(A_,act==='al'?35:50),
+ txt={ag:'asks you for '+pc+'% of your gold',at:'asks you for '+pc+'% of your troops',al:'asks you for '+pc+'% of your land',ally:'wants to ally with you'}[act];
+ RQS.set(id,{act,me,o,I_,A_,PW_});reply(me,'Request sent to '+o.name+'. Waiting for an answer…');
+ if(o===P[0])popReq(id,me.name,txt);else for(const[c,sl]of SL)if(sl===o.id)msend({k:'Q',cid:c,id,from:me.name,txt});
+ setTimeout(()=>{if(RQS.has(id)){RQS.delete(id);reply(me,o.name+' did not answer')}},20000)}
+function resolveReq(id,ok){const r=RQS.get(id);if(!r)return;RQS.delete(id);
+ if(!ok)return reply(r.me,r.o.name+' refused your request');
+ r.o.cd=-9e9;r.o.acd=0;dipl(r.act,r.me,r.o.id,r.I_,r.A_,r.PW_,true)}
+function popReq(id,from,txt){const el=document.createElement('div');el.className='rqi';
+ const t=document.createElement('span');t.innerHTML='<b></b> ';t.firstChild.textContent=from;t.append(txt);el.append(t);
+ const done=ok=>{el.remove();if(MPC)msend({k:'R',cid:CID,id,ok});else resolveReq(id,ok)};
+ for(const[l,ok]of[['✔ Accept',1],['✖ Refuse',0]]){const b=document.createElement('button');b.className='tb';b.textContent=l;b.onclick=()=>done(ok);el.append(b)}
+ $('rq').append(el);setTimeout(()=>el.remove(),20000)}
+/* tell human players when another human attacks them */
+const sa0=startAttack,atkLast=new Map();
+startAttack=function(p,t,pc){const r=sa0(p,t,pc);if(MPH&&t&&P[t-1]&&!P[t-1].bot&&p.id!==t&&!P[p.id-1].bot){const k=p.id+'>'+t;if(tk-(atkLast.get(k)||-9e9)>300){atkLast.set(k,tk);note(P[t-1],'⚔ '+p.name+' is attacking you!')}}return r};
 const _sA=startAttack,_sB=sendBoat,_bC=buildClick;
 startAttack=function(p,t,pc){if(!MPC)return _sA(p,t,pc);msend({k:'a',cid:CID,t:perm(t),pc})};
 sendBoat=function(p,i,pc){if(!MPC)return _sB(p,i,pc);msend({k:'s',cid:CID,i,pc});return[true,'Boat sent']};
