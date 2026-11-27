@@ -872,10 +872,10 @@ function accUI(u){for(const id of['acIn','acUp','acE','acP'])$(id).style.display
 async function acAuth(up){const c=gsb();if(!c)return toast('Supabase failed to load (host the file on your own site)');const un=$('acE').value.trim().toLowerCase(),pw=$('acP').value;
  if(!/^[a-z0-9_]{3,20}$/.test(un))return toast('Username: 3 to 20 letters, numbers or _');
  const r=up?await c.rpc('wl_signup',{p_user:un,p_pass:pw,p_name:fixName($('mmN').value||un)}):await c.rpc('wl_login',{p_user:un,p_pass:pw});
- if(r.error)return toast(r.error.message);setTok(r.data.token);$('acP').value='';accUI(r.data)}
+ if(r.error)return toast(r.error.message);setTok(r.data.token);$('acP').value='';accUI(r.data);c.rpc('wl_set_name',{p_token:TOK,p_name:cu.name})}
 $('acIn').onclick=()=>acAuth(0);$('acUp').onclick=()=>acAuth(1);$('acOut').onclick=()=>{setTok('');accUI(null)};
 let acT;['mmN','cn'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='cn')$('mmN').value=$('cn').value;clearTimeout(acT);acT=setTimeout(()=>{const c=gsb();if(c&&TOK)c.rpc('wl_set_name',{p_token:TOK,p_name:cu.name})},800)}));
-setTimeout(async()=>{const c=gsb();if(!c||!TOK)return;const r=await c.rpc('wl_me',{p_token:TOK});if(r.data){if(cu.name&&cu.name!=='You'&&cu.name!==r.data.name){r.data.name=cu.name;c.rpc('wl_set_name',{p_token:TOK,p_name:cu.name})}accUI(r.data)}else setTok('')},300);
+setTimeout(async()=>{const c=gsb();if(!c||!TOK)return;const r=await c.rpc('wl_me',{p_token:TOK});if(r.data){if(cu.name&&cu.name!=='You'&&cu.name!==r.data.name){r.data.name=cu.name;c.rpc('wl_set_name',{p_token:TOK,p_name:cu.name})}accUI(r.data);c.rpc('wl_set_name',{p_token:TOK,p_name:cu.name})}else setTok('')},300);
 /* ---------- gold, team leaderboard and matchmaking ---------- */
 let LW1=null,MW=0,MR=0,RK=0,RKM=1,MYRP=0,UNAME='',curMap='world';const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const end0=end;end=function(m){LW1=P.find(p=>p.tiles>=landCount*.6)||null;end0(m);const win=/^Victory/.test(m);if(win)winGold();else if(LW1&&LW1.bot&&LW1.pb)botWin(LW1.pb);if(RK&&!MR){MR=1;ranked(win)}RK=0;RKM=1};
@@ -890,7 +890,7 @@ async function lbLoad(){const b=$('lbBoard'),c=gsb();if(b.style.display==='block
  await c.rpc('wl_bot_tick');const[t,p]=await Promise.all([c.from('wl_teams').select('*').limit(10),c.from('wl_top').select('name,tag,gold,wins,bot').order('gold',{ascending:false}).limit(10)]);
  if(t.error||p.error){b.textContent='Run warlands_setup.sql in Supabase first ('+(t.error||p.error).message+')';return}
  const row=(a,g,w)=>'<div style="display:flex;gap:6px"><span>'+a+'</span><span style="margin-left:auto">'+g+' 🪙 · '+w+' wins</span></div>';
- b.innerHTML='<b>🏆 Teams with the most gold</b>'+(t.data.map((r,i)=>row((i+1)+'. ['+esc(r.tag)+'] ('+r.members+')',r.gold,r.wins)).join('')||'<div>No teams yet. Win a game with a [TAG] in your name!</div>')+'<br><b>Top players</b>'+(p.data.map((r,i)=>row((i+1)+'. '+(r.bot?'🤖 ':'')+(r.tag?'['+esc(r.tag)+'] ':'')+esc(r.name),r.gold,r.wins)).join('')||'<div>No winners yet</div>')}
+ b.innerHTML='<b>🏆 Teams with the most gold</b>'+(t.data.map((r,i)=>row((i+1)+'. ['+esc(r.tag)+'] ('+r.members+')',r.gold,r.wins)).join('')||'<div>No teams yet. Win a game with a [TAG] in your name!</div>')+'<br><b>Top players</b>'+(p.data.map((r,i)=>row((i+1)+'. '+(r.bot?'🤖 ':'')+(r.tag&&(r.bot||!/^\[/.test(r.name))?'['+esc(r.tag)+'] ':'')+esc(r.name),r.gold,r.wins)).join('')||'<div>No winners yet</div>')}
 $('mmLb').onclick=lbLoad;
 let qch=null,qKey='',qJoined=0,qIv=null,qT0=0,qRk=0;
 function qStop(){clearInterval(qIv);if(qch&&sb)sb.removeChannel(qch);qch=null;$('mmFind').textContent='⚔ Find match';$('mmQ').textContent=''}
